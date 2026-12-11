@@ -5,6 +5,8 @@ import LecturerLayout from './components/LecturerLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import StudentLayout from './components/StudentLayout';
 import Login from './pages/Login';
+import Notifications from './pages/Notifications';
+import ReservationDetail from './pages/ReservationDetail';
 import IncomingRequests from './pages/lecturer/IncomingRequests';
 import ManageSlots from './pages/lecturer/ManageSlots';
 import LecturerDetail from './pages/student/LecturerDetail';
@@ -36,6 +38,8 @@ export default function App() {
             <Route index element={<LecturerList />} />
             <Route path="lecturers/:id" element={<LecturerDetail />} />
             <Route path="reservations" element={<MyReservations />} />
+            <Route path="reservations/:id" element={<ReservationDetail />} />
+            <Route path="notifications" element={<Notifications />} />
           </Route>
 
           {/* Dosen */}
@@ -49,6 +53,8 @@ export default function App() {
           >
             <Route index element={<IncomingRequests />} />
             <Route path="slots" element={<ManageSlots />} />
+            <Route path="reservations/:id" element={<ReservationDetail />} />
+            <Route path="notifications" element={<Notifications />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

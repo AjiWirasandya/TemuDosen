@@ -157,3 +157,20 @@ export function createAvailability(payload) {
 export function closeAvailability(id) {
   return api(`/availabilities/${id}`, { method: 'DELETE' });
 }
+
+// GET /reservations/:id -> objek reservasi + logs: [ { fromStatus, toStatus, note, createdAt, changedBy } ]
+export function getReservation(id) {
+  return api(`/reservations/${id}`);
+}
+
+// ---------- Notifikasi (Panduan bagian 8) ----------
+
+// GET /notifications/me -> [ { id, message, isRead, createdAt } ] (maks. 50, terbaru dulu)
+export function getNotifications() {
+  return api('/notifications/me');
+}
+
+// PATCH /notifications/:id/read -> objek notifikasi dengan isRead: true
+export function markNotificationRead(id) {
+  return api(`/notifications/${id}/read`, { method: 'PATCH' });
+}

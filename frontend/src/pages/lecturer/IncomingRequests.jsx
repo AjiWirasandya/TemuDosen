@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getMyReservations, updateReservationStatus } from '../../api';
 import { MEETING_LABEL, STATUS_LABEL, formatDate, formatDateTime } from '../../utils/format';
 
@@ -86,7 +87,8 @@ export default function IncomingRequests() {
               <p>Tujuan: {r.purpose}</p>
               {r.notes && <p>Catatan: {r.notes}</p>}
               <p>Status: <strong>{STATUS_LABEL[r.status] || r.status}</strong></p>
-              <small>Diajukan {formatDateTime(r.createdAt)}</small>
+              <small>Diajukan {formatDateTime(r.createdAt)}</small>{' '}
+              <Link to={`/lecturer/reservations/${r.id}`}>Detail &amp; riwayat</Link>
               {(ACTIONS[r.status] || []).length > 0 && (
                 <div>
                   {ACTIONS[r.status].map((action) => (

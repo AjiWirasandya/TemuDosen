@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getMyReservations, updateReservationStatus } from '../../api';
 import { MEETING_LABEL, STATUS_LABEL, formatDate, formatDateTime } from '../../utils/format';
 
@@ -77,7 +78,8 @@ export default function MyReservations() {
               <p>Tujuan: {r.purpose}</p>
               {r.notes && <p>Catatan: {r.notes}</p>}
               <p>Status: <strong>{STATUS_LABEL[r.status] || r.status}</strong></p>
-              <small>Diajukan {formatDateTime(r.createdAt)}</small>
+              <small>Diajukan {formatDateTime(r.createdAt)}</small>{' '}
+              <Link to={`/student/reservations/${r.id}`}>Detail &amp; riwayat</Link>
               {CAN_CANCEL.includes(r.status) && (
                 <div>
                   <button type="button" disabled={busyId === r.id} onClick={() => handleCancel(r)}>
