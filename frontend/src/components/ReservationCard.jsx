@@ -42,7 +42,8 @@ export default function ReservationCard({ reservation: r, role, busy, onAction }
           <p className="res-who">{r.purpose}</p>
         )}
         <p className="res-time">
-          {r.startTime}–{r.endTime} · {MEETING_LABEL[r.meetingType] || r.meetingType}
+          {r.startTime}–{r.endTime}
+          {r.durationMinutes ? ` (${r.durationMinutes} menit)` : ''} · {MEETING_LABEL[r.meetingType] || r.meetingType}
         </p>
         {r.notes && <p className="res-notes">Catatan: {r.notes}</p>}
       </div>

@@ -1,5 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { clearSession, getMe, getStoredUser, getToken, login as apiLogin, saveSession, saveUser } from '../api';
+import {
+  clearSession,
+  getMe,
+  getStoredUser,
+  getToken,
+  login as apiLogin,
+  register as apiRegister,
+  saveSession,
+  saveUser,
+} from '../api';
 
 const AuthContext = createContext(null);
 
@@ -39,12 +48,23 @@ export function AuthProvider({ children }) {
     return loggedIn;
   }, []);
 
+  // Daftar akun baru; backend langsung mengembalikan token, jadi user otomatis masuk.
+  const register = useCallback(async (payload) => {
+    const { token, user: created } = await apiRegister(payload);
+    saveSession(token, created);
+    setUser(created);
+    return created;
+  }, []);
+
   const logout = useCallback(() => {
     clearSession();
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout }),
+    [user, loading, login, register, logout]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

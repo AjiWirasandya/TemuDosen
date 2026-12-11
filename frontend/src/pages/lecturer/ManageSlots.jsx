@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { closeAvailability, createAvailability, getMyAvailabilities } from '../../api';
-import { SLOT_STATUS_LABEL, formatDate } from '../../utils/format';
+import { SLOT_STATE, formatDate, slotState } from '../../utils/format';
 
 // Hanya untuk membatasi input tanggal di form; validasi sebenarnya tetap di backend.
 function todayLocal() {
@@ -70,7 +70,7 @@ export default function ManageSlots() {
     try {
       await closeAvailability(slot.id);
     } catch (err) {
-      setActionError(err.message); // mis. 409: slot sudah dibooking
+      setActionError(err.message); // mis. 409: masih ada reservasi aktif di slot ini
     } finally {
       setBusyId(null);
       setReloadKey((k) => k + 1);
@@ -89,11 +89,16 @@ export default function ManageSlots() {
           <input id="date" type="date" min={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} required />
 
           <label htmlFor="startTime">Jam mulai</label>
-          <input id="startTime" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+          <input id="startTime" type="time" step="300" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
 
           <label htmlFor="endTime">Jam selesai</label>
-          <input id="endTime" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
+          <input id="endTime" type="time" step="300" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
         </fieldset>
+
+        <p className="form-hint">
+          Buka satu rentang waktu, misalnya 09:00–14:00. Mahasiswa memilih jam mulai dan durasi sendiri di
+          dalamnya, jadi beberapa mahasiswa bisa konsultasi di satu slot. Menit harus kelipatan 5.
+        </p>
 
         {formError && <p role="alert" className="form-error">{formError}</p>}
         {success && <p role="status" className="form-success">{success}</p>}
@@ -109,17 +114,30 @@ export default function ManageSlots() {
 
       {!loading && (
         <ul className="slot-list">
-          {slots.map((s) => (
-            <li key={s.id} className="card">
-              <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
-              <strong className={`badge badge-${s.status}`}>{SLOT_STATUS_LABEL[s.status] || s.status}</strong>{' '}
-              {s.status === 'open' && (
-                <button type="button" className="btn-danger" disabled={busyId === s.id} onClick={() => handleClose(s)}>
-                  {busyId === s.id ? 'Menutup...' : 'Tutup'}
-                </button>
-              )}
-            </li>
-          ))}
+          {slots.map((s) => {
+            const state = slotState(s);
+            return (
+              <li key={s.id} className="card">
+                <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
+                <strong className={`badge ${SLOT_STATE[state].badge}`}>{SLOT_STATE[state].label}</strong>{' '}
+                {(state === 'open' || state === 'full') && s.booked.length === 0 && (
+                  <button type="button" className="btn-danger" disabled={busyId === s.id} onClick={() => handleClose(s)}>
+                    {busyId === s.id ? 'Menutup...' : 'Tutup'}
+                  </button>
+                )}
+                {s.booked.length > 0 && (
+                  <small className="slot-booked">
+                    Terisi: {s.booked.map((b) => `${b.startTime}–${b.endTime}`).join(', ')}
+                  </small>
+                )}
+                {state === 'open' && (
+                  <small className="slot-free">
+                    Kosong: {s.free.map((f) => `${f.startTime}–${f.endTime}`).join(', ')}
+                  </small>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

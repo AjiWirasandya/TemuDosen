@@ -98,6 +98,14 @@ export function login(email, password) {
   return api('/auth/login', { method: 'POST', body: { email, password }, public: true });
 }
 
+// POST /auth/register -> { token, user: { id, email, name, role } } (sama dengan login)
+// Mahasiswa: { role: "student", name, email, password, studentNumber, department, studyProgram, academicYear }
+// Dosen:     { role: "lecturer", name, email, password, lecturerNumber, department, studyProgram,
+//              academicTitle, bio?, registrationCode }
+export function register(payload) {
+  return api('/auth/register', { method: 'POST', body: payload, public: true });
+}
+
 // GET /auth/me -> { id, email, name, role, status, studentId, lecturerId }
 export function getMe() {
   return api('/auth/me');
@@ -115,7 +123,8 @@ export function getLecturer(id) {
   return api(`/lecturers/${id}`);
 }
 
-// GET /lecturers/:id/availabilities -> [ { id, lecturerId, date, startTime, endTime, status } ] (hanya slot open mendatang)
+// GET /lecturers/:id/availabilities -> [ { id, lecturerId, date, startTime, endTime, status, booked: [...], free: [...] } ]
+// Hanya slot mendatang yang masih punya waktu kosong.
 export function getLecturerAvailabilities(id) {
   return api(`/lecturers/${id}/availabilities`);
 }
@@ -123,7 +132,7 @@ export function getLecturerAvailabilities(id) {
 // ---------- Reservasi (Panduan bagian 6) ----------
 
 // POST /reservations -> objek reservasi (status "pending")
-// payload: { availabilityId, purpose, meetingType: "offline" | "online", notes? }
+// payload: { availabilityId, startTime: "HH:MM", durationMinutes: number, purpose, meetingType: "offline" | "online", notes? }
 export function createReservation(payload) {
   return api('/reservations', { method: 'POST', body: payload });
 }
@@ -133,7 +142,7 @@ export function getMyReservations(status = '') {
   return api(status ? `/reservations/me?status=${encodeURIComponent(status)}` : '/reservations/me');
 }
 
-// PATCH /reservations/:id/status -> objek reservasi terbaru
+// PATCH /reservations/:id/status -> objek reservasi terbaru (+ earlyFinish jika dosen selesai lebih awal)
 export function updateReservationStatus(id, status, note) {
   return api(`/reservations/${id}/status`, {
     method: 'PATCH',
@@ -143,7 +152,7 @@ export function updateReservationStatus(id, status, note) {
 
 // ---------- Slot milik dosen (Panduan bagian 5; khusus role lecturer) ----------
 
-// GET /availabilities/me -> semua slot dosen yang login (open, booked, closed)
+// GET /availabilities/me -> semua slot dosen yang login (open, closed), dengan booked dan free
 export function getMyAvailabilities() {
   return api('/availabilities/me');
 }

@@ -10,6 +10,7 @@ export default function IncomingRequests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [actionInfo, setActionInfo] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -37,11 +38,21 @@ export default function IncomingRequests() {
   async function handleAction(reservation, action) {
     if (action.confirm && !window.confirm(action.confirm)) return;
     setActionError('');
+    setActionInfo('');
     setBusyId(reservation.id);
     try {
-      await updateReservationStatus(reservation.id, action.status);
+      const updated = await updateReservationStatus(reservation.id, action.status);
+      // Selesai lebih awal: sisa waktu dibuka lagi dan mahasiswa berikutnya diberi tahu (Panduan bagian 6).
+      if (updated?.earlyFinish) {
+        const who = updated.earlyFinish.notifiedStudent;
+        setActionInfo(
+          who
+            ? `Selesai lebih awal. ${who} sudah diberi tahu bahwa Anda tersedia, dan sisa waktu dibuka lagi untuk booking.`
+            : 'Selesai lebih awal. Sisa waktu dibuka lagi untuk booking.'
+        );
+      }
     } catch (err) {
-      setActionError(err.message); // mis. 409: status sudah berubah
+      setActionError(err.message); // mis. 409: status sudah berubah, atau konsultasi belum dimulai
     } finally {
       setBusyId(null);
       setReloadKey((k) => k + 1); // muat ulang daftar, juga saat gagal
@@ -53,6 +64,7 @@ export default function IncomingRequests() {
       <h1>Permintaan Masuk</h1>
       <StatusTabs value={status} onChange={setStatus} />
 
+      {actionInfo && <p role="status" className="form-success">{actionInfo}</p>}
       {actionError && <p role="alert" className="form-error">{actionError}</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
       {loading && items.length === 0 && <p>Memuat...</p>}

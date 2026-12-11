@@ -5,6 +5,7 @@ import LecturerLayout from './components/LecturerLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import StudentLayout from './components/StudentLayout';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import Notifications from './pages/Notifications';
 import ReservationDetail from './pages/ReservationDetail';
 import IncomingRequests from './pages/lecturer/IncomingRequests';
@@ -24,6 +25,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
 
           {/* Mahasiswa */}

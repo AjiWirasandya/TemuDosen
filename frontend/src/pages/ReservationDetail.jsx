@@ -21,6 +21,7 @@ export default function ReservationDetail() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [actionInfo, setActionInfo] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -44,10 +45,19 @@ export default function ReservationDetail() {
   async function handleAction(action) {
     if (action.confirm && !window.confirm(action.confirm)) return;
     setActionError('');
+    setActionInfo('');
     setBusy(true);
     try {
-      await updateReservationStatus(reservation.id, action.status, note.trim() || undefined);
+      const updated = await updateReservationStatus(reservation.id, action.status, note.trim() || undefined);
       setNote('');
+      if (updated?.earlyFinish) {
+        const who = updated.earlyFinish.notifiedStudent;
+        setActionInfo(
+          who
+            ? `Selesai lebih awal. ${who} sudah diberi tahu bahwa Anda tersedia, dan sisa waktu dibuka lagi untuk booking.`
+            : 'Selesai lebih awal. Sisa waktu dibuka lagi untuk booking.'
+        );
+      }
     } catch (err) {
       setActionError(err.message); // mis. 409: status sudah berubah
     } finally {
@@ -81,7 +91,10 @@ export default function ReservationDetail() {
         ) : (
           <p>Mahasiswa: {r.studentName}{r.studentNumber ? ` (NIM ${r.studentNumber})` : ''}</p>
         )}
-        <p>Jadwal: {formatDate(r.date)}, {r.startTime}–{r.endTime}</p>
+        <p>
+          Jadwal: {formatDate(r.date)}, {r.startTime}–{r.endTime}
+          {r.durationMinutes ? ` (${r.durationMinutes} menit)` : ''}
+        </p>
         <p>Jenis: {MEETING_LABEL[r.meetingType] || r.meetingType}</p>
         <p>Tujuan: {r.purpose}</p>
         {r.notes && <p>Catatan: {r.notes}</p>}
@@ -111,6 +124,7 @@ export default function ReservationDetail() {
           </div>
         </div>
       )}
+      {actionInfo && <p role="status" className="form-success">{actionInfo}</p>}
       {actionError && <p role="alert" className="form-error">{actionError}</p>}
 
       <h2>Riwayat status</h2>

@@ -72,7 +72,7 @@ router.post('/', authorize('student'), async (req, res) => {
   const hasStart = startTime !== undefined && startTime !== null && startTime !== '';
   const hasDuration = durationMinutes !== undefined && durationMinutes !== null && durationMinutes !== '';
   if (!hasStart || !hasDuration) throw new HttpError(400, 'Pilih jam mulai dan durasi konsultasi');
-  if (hasStart) {
+  {
     if (!TIME_RE.test(startTime)) throw new HttpError(400, 'startTime harus berformat HH:MM');
     if (toMinutes(startTime) % STEP_MINUTES !== 0) {
       throw new HttpError(400, `Menit pada startTime harus kelipatan ${STEP_MINUTES}`);

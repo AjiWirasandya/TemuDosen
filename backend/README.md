@@ -6,7 +6,8 @@ Node.js + Express + PostgreSQL (library `pg`, tanpa ORM).
 
 1. Salin isi folder ini ke folder `backend` proyekmu.
 2. `npm install`
-3. Salin `.env.example` menjadi `.env`, lalu isi password PostgreSQL dan `JWT_SECRET`.
+3. Salin `.env.example` menjadi `.env`, lalu isi password PostgreSQL, `JWT_SECRET`, dan `LECTURER_REGISTRATION_CODE`
+   (kode yang harus dimasukkan dosen saat mendaftar; kosongkan untuk menutup pendaftaran dosen).
 4. Jalankan migrasi berurutan di Query Tool pgAdmin (buka file dengan ikon folder, lalu F5):
    `sql/001_active_reservation_index.sql`, lalu `sql/002_flexible_duration.sql`.
 5. Jika password di tabel `"User"` masih plaintext: `npm run hash-passwords`
@@ -20,7 +21,7 @@ Semua endpoint selain `health`, `login`, dan `register` butuh header `Authorizat
 | Method | Path | Akses | Keterangan |
 |---|---|---|---|
 | GET | `/api/health` | Publik | Cek server + koneksi DB |
-| POST | `/api/auth/register` | Publik | Daftar mahasiswa |
+| POST | `/api/auth/register` | Publik | Daftar mahasiswa (`role: "student"`) atau dosen (`role: "lecturer"` + `registrationCode`) |
 | POST | `/api/auth/login` | Publik | `{ email, password }` → `{ token, user }` |
 | GET | `/api/auth/me` | Login | Data user yang login |
 | GET | `/api/lecturers?search=` | Login | Daftar dosen |
@@ -54,7 +55,7 @@ transisi status tidak sah).
 | Dosen | approved | completed, cancelled |
 
 - Slot adalah **rentang waktu** (mis. 09:00–12:00). Mahasiswa memilih jam mulai (kelipatan 5 menit)
-  dan durasi (minimal 10 menit) di dalamnya. Tanpa `startTime`/`durationMinutes`, reservasi mengambil seluruh slot.
+  dan durasi (minimal 10 menit) di dalamnya. `startTime` dan `durationMinutes` wajib diisi.
 - Dua reservasi `pending`/`approved` di satu slot tidak boleh tumpang tindih. Dijaga dua lapis:
   baris slot dikunci selama booking (`FOR UPDATE`), dan exclusion constraint `Reservation_no_overlap` di database.
 - Reject/cancel otomatis membebaskan waktunya.

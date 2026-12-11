@@ -26,5 +26,19 @@ export function formatDateTime(value) {
   return String(value || '').slice(0, 16);
 }
 
-// Status slot dosen (open / booked / closed). Label ini pilihan tampilan, bukan dari Panduan.
-export const SLOT_STATUS_LABEL = { open: 'Tersedia', booked: 'Dibooking', closed: 'Ditutup' };
+// Keadaan slot untuk tampilan dosen. Backend hanya menyimpan open/closed;
+// "penuh" dan "lewat" dihitung dari rentang kosong dan jam selesai slot.
+export const SLOT_STATE = {
+  open: { label: 'Tersedia', badge: 'badge-open' },
+  full: { label: 'Penuh', badge: 'badge-booked' },
+  past: { label: 'Sudah lewat', badge: 'badge-closed' },
+  closed: { label: 'Ditutup', badge: 'badge-closed' },
+};
+
+export function slotState(slot, now = new Date()) {
+  if (slot.status === 'closed') return 'closed';
+  const [y, m, d] = String(slot.date).split('-').map(Number);
+  const [hh, mm] = String(slot.endTime).split(':').map(Number);
+  if (new Date(y, m - 1, d, hh, mm) <= now) return 'past';
+  return slot.free.length === 0 ? 'full' : 'open';
+}

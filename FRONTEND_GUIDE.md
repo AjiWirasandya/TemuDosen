@@ -22,7 +22,7 @@ Frontend tidak bisa diuji tanpa backend yang hidup. Butuh PostgreSQL terpasang.
 
 1. Clone repo, lalu restore database dari `database/dosen_reservation.sql` (lihat bagian 9).
 2. `cd backend` → `npm install`
-3. Salin `backend/.env.example` menjadi `backend/.env`, isi password PostgreSQL-mu dan `JWT_SECRET` (string acak apa saja).
+3. Salin `backend/.env.example` menjadi `backend/.env`, isi password PostgreSQL-mu, `JWT_SECRET` (string acak apa saja), dan `LECTURER_REGISTRATION_CODE`.
 4. `npm run dev` → buka `http://localhost:5000/api/health`, harus muncul `"database": "connected"`.
 
 ## 3. Aturan umum respons
@@ -83,23 +83,44 @@ Response 200:
 Simpan `token` dan `user` (misalnya di `localStorage`). Arahkan halaman berdasarkan `user.role`.
 Gagal: 401 `"Email atau password salah"`.
 
-### POST `/auth/register` (publik, hanya mahasiswa)
+### POST `/auth/register` (publik)
 
-Request (semua wajib):
+Satu endpoint untuk mahasiswa dan dosen, dibedakan oleh `role`.
+
+Mahasiswa (pendaftaran terbuka):
 ```json
 {
+  "role": "student",
   "name": "Mahasiswa Baru",
   "email": "baru@kampus.ac.id",
   "password": "minimal6",
-  "studentNumber": "M003",
+  "studentNumber": "220003",
   "department": "Informatika",
   "studyProgram": "Teknik Informatika",
   "academicYear": 2024
 }
 ```
 
-Response 201: sama persis dengan login (langsung dapat token).
-Gagal: 400 (field kurang / email tidak valid / password < 6), 409 (email atau NIM sudah terdaftar).
+Dosen (butuh kode pendaftaran dari `LECTURER_REGISTRATION_CODE` di `.env` backend):
+```json
+{
+  "role": "lecturer",
+  "name": "Sari Wulandari",
+  "email": "sari@kampus.ac.id",
+  "password": "minimal6",
+  "lecturerNumber": "0022",
+  "department": "Informatika",
+  "studyProgram": "Sistem Informasi",
+  "academicTitle": "M.T.",
+  "bio": "opsional",
+  "registrationCode": "kode-dari-pengelola"
+}
+```
+
+Response 201: sama persis dengan login (langsung dapat token, user otomatis masuk).
+Gagal: 400 (field kurang, email tidak valid, password < 6, nama < 3 huruf, angkatan di luar 1990–tahun ini),
+403 (kode pendaftaran dosen salah, atau pendaftaran dosen ditutup karena kode di `.env` kosong),
+409 (email, NIM, atau NIP/NIDN sudah terdaftar).
 
 ### GET `/auth/me` (login)
 
@@ -251,7 +272,7 @@ Status slot sekarang hanya `open` atau `closed`. Status `booked` tidak dipakai l
 }
 ```
 
-- `startTime` dan `durationMinutes` harus diisi **bersamaan**. Jika keduanya tidak dikirim, reservasi mengambil seluruh rentang slot.
+- `startTime` dan `durationMinutes` **wajib** diisi.
 - `meetingType` hanya `"offline"` atau `"online"`. `notes` boleh dikosongkan.
 
 Response 201: objek reservasi dengan `status: "pending"`.
@@ -346,12 +367,12 @@ File `database/dosen_reservation.sql` berisi skema dan data demo.
    ```
    Jangan memakai Query Tool pgAdmin untuk file ini: file dump berisi perintah khusus `psql` yang tidak dikenali Query Tool.
 
-Akun demo: mahasiswa `mhs1@kampus.ac.id` / `mhs123`. Minta password akun dosen ke developer backend.
+Database bisa kosong. Buat akun lewat halaman Daftar; untuk akun dosen, minta kode pendaftaran ke developer backend.
 
 ## 10. Halaman yang disarankan (cakupan minimum untuk demo)
 
 **Umum**
-- Login (dan Register mahasiswa jika sempat)
+- Login dan Daftar (mahasiswa atau dosen dengan kode pendaftaran)
 - Redirect berdasarkan `user.role` setelah login; tombol Logout menghapus token
 
 **Mahasiswa**
