@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import AppShell from './AppShell';
 import { useAuth } from '../auth/AuthContext';
 import useUnreadCount from './useUnreadCount';
 
@@ -13,20 +14,16 @@ export default function LecturerLayout() {
   }
 
   return (
-    <div className="layout">
-      <header className="layout-header">
-        <strong>Temu Dosen</strong>
-        <nav>
-          <NavLink to="/lecturer" end>Permintaan Masuk</NavLink>{' '}
-          <NavLink to="/lecturer/slots">Kelola Slot</NavLink>{' '}
-          <NavLink to="/lecturer/notifications">Notifikasi{unread > 0 ? ` (${unread})` : ''}</NavLink>
-        </nav>
-        <span>{user.name}</span>
-        <button type="button" onClick={handleLogout}>Logout</button>
-      </header>
-      <main className="layout-main">
-        <Outlet context={{ refreshUnread }} />
-      </main>
-    </div>
+    <AppShell
+      user={user}
+      roleLabel="Dosen"
+      onLogout={handleLogout}
+      outletContext={{ refreshUnread }}
+      items={[
+        { to: '/lecturer', label: 'Permintaan Masuk', icon: 'inbox', end: true },
+        { to: '/lecturer/slots', label: 'Kelola Slot', icon: 'clock' },
+        { to: '/lecturer/notifications', label: 'Notifikasi', icon: 'bell', count: unread },
+      ]}
+    />
   );
 }

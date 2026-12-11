@@ -4,6 +4,8 @@ import { createReservation, getLecturer, getLecturerAvailabilities } from '../..
 import { formatDate } from '../../utils/format';
 import { DURATION_OPTIONS, addMinutes, longestFree, startTimeGroups } from '../../utils/schedule';
 import SlotTimeline from '../../components/SlotTimeline';
+import Icon from '../../components/Icon';
+import { initials } from '../../utils/format';
 
 const rangeText = (ranges) => ranges.map((r) => `${r.startTime}–${r.endTime}`).join(', ');
 
@@ -121,7 +123,7 @@ export default function LecturerDetail() {
     }
   }
 
-  if (loading) return <p>Memuat...</p>;
+  if (loading) return <p className="muted">Memuat...</p>;
   if (error) {
     return (
       <section>
@@ -131,21 +133,26 @@ export default function LecturerDetail() {
     );
   }
 
+  const endTime = effectiveStart ? addMinutes(effectiveStart, duration) : '';
+
   return (
     <section>
-      <Link to="/student">&larr; Daftar dosen</Link>
-      <header className="lecturer-header">
-        <h1>{lecturer.name}</h1>
-        <p className="lecturer-meta">
-          {lecturer.academicTitle && <span>{lecturer.academicTitle}</span>}
-          <span>{lecturer.department}</span>
-          <span>{lecturer.studyProgram}</span>
-        </p>
-        {lecturer.bio && <p className="lecturer-bio">{lecturer.bio}</p>}
-      </header>
+      <Link to="/student" className="back-link">
+        <Icon name="arrowLeft" size={16} /> Daftar dosen
+      </Link>
 
-      <h2>Slot tersedia</h2>
-      {slots.length === 0 && <p>Belum ada slot tersedia.</p>}
+      <header className="lecturer-header">
+        <span className="avatar avatar-xl" aria-hidden="true">{initials(lecturer.name)}</span>
+        <div>
+          <h1>{lecturer.name}</h1>
+          <p className="lecturer-meta">
+            {lecturer.academicTitle && <span>{lecturer.academicTitle}</span>}
+            <span>{lecturer.department}</span>
+            <span>{lecturer.studyProgram}</span>
+          </p>
+          {lecturer.bio && <p className="lecturer-bio">{lecturer.bio}</p>}
+        </div>
+      </header>
 
       {success && (
         <p role="status" className="form-success">
@@ -153,118 +160,160 @@ export default function LecturerDetail() {
         </p>
       )}
 
+      {slots.length === 0 && (
+        <div className="empty-state">
+          <Icon name="clock" size={22} />
+          <p>Dosen ini belum membuka slot konsultasi. Coba cek lagi nanti.</p>
+        </div>
+      )}
+
       {slots.length > 0 && (
-        <form onSubmit={handleSubmit}>
-          <fieldset disabled={submitting} className="slot-picker">
-            <legend className="sr-only">Pilih slot</legend>
-            {slots.map((s) => (
-              <div key={s.id} className={`slot-option${selectedId === s.id ? ' is-selected' : ''}`}>
-                <label>
-                  <span className="slot-option-head">
-                    <input
-                      type="radio"
-                      name="slot"
-                      value={s.id}
-                      checked={selectedId === s.id}
-                      onChange={() => selectSlot(s.id)}
+        <form className="booking" onSubmit={handleSubmit}>
+          <div className="booking-main">
+            <h2 className="section-title">
+              <span className="step">1</span> Pilih slot
+            </h2>
+            <fieldset disabled={submitting} className="slot-picker">
+              <legend className="sr-only">Pilih slot</legend>
+              {slots.map((s) => (
+                <div key={s.id} className={`slot-option${selectedId === s.id ? ' is-selected' : ''}`}>
+                  <label>
+                    <span className="slot-option-head">
+                      <input
+                        type="radio"
+                        name="slot"
+                        value={s.id}
+                        checked={selectedId === s.id}
+                        onChange={() => selectSlot(s.id)}
+                      />
+                      <span className="slot-option-date">{formatDate(s.date)}</span>
+                      <span className="slot-option-range">{s.startTime}–{s.endTime}</span>
+                    </span>
+                    <SlotTimeline
+                      slot={s}
+                      selection={selectedId === s.id && effectiveStart ? { start: effectiveStart, end: endTime } : null}
                     />
-                    <span className="slot-option-date">{formatDate(s.date)}</span>
-                    <span className="slot-option-range">{s.startTime}–{s.endTime}</span>
-                  </span>
-                  <SlotTimeline
-                    slot={s}
-                    selection={
-                      selectedId === s.id && effectiveStart
-                        ? { start: effectiveStart, end: addMinutes(effectiveStart, duration) }
-                        : null
-                    }
-                  />
-                  <small className="slot-free">Kosong: {rangeText(s.free)}</small>
-                </label>
-              </div>
-            ))}
-          </fieldset>
+                    <small className="slot-free">Kosong: {rangeText(s.free)}</small>
+                  </label>
+                </div>
+              ))}
+            </fieldset>
 
-          {selectedSlot && (
-            <fieldset disabled={submitting}>
-              <legend>Detail konsultasi</legend>
+            {selectedSlot && (
+              <fieldset disabled={submitting} className="time-fields">
+                <legend className="sr-only">Durasi dan jam mulai</legend>
+                <h2 className="section-title">
+                  <span className="step">2</span> Atur waktu
+                </h2>
 
-              <p className="picker-label" id="durationLabel">Durasi</p>
-              <div className="choice-row" role="group" aria-labelledby="durationLabel">
-                {DURATION_OPTIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className={`choice${duration === d ? ' active' : ''}`}
-                    aria-pressed={duration === d}
-                    disabled={d > maxFree}
-                    title={d > maxFree ? 'Tidak ada waktu kosong sepanjang ini' : undefined}
-                    onClick={() => setDuration(d)}
-                  >
-                    {d} menit
-                  </button>
-                ))}
-              </div>
+                <p className="picker-label" id="durationLabel">Durasi</p>
+                <div className="choice-row" role="group" aria-labelledby="durationLabel">
+                  {DURATION_OPTIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`choice${duration === d ? ' active' : ''}`}
+                      aria-pressed={duration === d}
+                      disabled={d > maxFree}
+                      title={d > maxFree ? 'Tidak ada waktu kosong sepanjang ini' : undefined}
+                      onClick={() => setDuration(d)}
+                    >
+                      {d} menit
+                    </button>
+                  ))}
+                </div>
 
-              <p className="picker-label" id="startLabel">Jam mulai</p>
-              {allTimes.length === 0 && (
-                <p className="field-help">Tidak ada waktu kosong untuk durasi ini. Pilih durasi yang lebih pendek.</p>
-              )}
-              <div className="start-groups" role="group" aria-labelledby="startLabel">
-                {groups.map((g) => (
-                  <div key={g.label} className="start-group">
-                    <small>Kosong {g.label}</small>
-                    <div className="choice-row">
-                      {g.times.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          className={`choice choice-time${effectiveStart === t ? ' active' : ''}`}
-                          aria-pressed={effectiveStart === t}
-                          onClick={() => setStartTime(t)}
-                        >
-                          {t}
-                        </button>
-                      ))}
+                <p className="picker-label" id="startLabel">Jam mulai</p>
+                {allTimes.length === 0 && (
+                  <p className="field-help">Tidak ada waktu kosong untuk durasi ini. Pilih durasi yang lebih pendek.</p>
+                )}
+                <div className="start-groups" role="group" aria-labelledby="startLabel">
+                  {groups.map((g) => (
+                    <div key={g.label} className="start-group">
+                      <small>Kosong {g.label}</small>
+                      <div className="choice-row">
+                        {g.times.map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            className={`choice choice-time${effectiveStart === t ? ' active' : ''}`}
+                            aria-pressed={effectiveStart === t}
+                            onClick={() => setStartTime(t)}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                {selectedSlot.booked.length > 0 && (
+                  <p className="slot-booked">Sudah terisi: {rangeText(selectedSlot.booked)}</p>
+                )}
+              </fieldset>
+            )}
+          </div>
 
-              {effectiveStart && (
-                <p className="time-summary">
-                  Jadwal Anda: <strong>{formatDate(selectedSlot.date)}, {effectiveStart}–{addMinutes(effectiveStart, duration)}</strong>
+          <aside className="booking-side">
+            <div className="summary">
+              <p className="summary-label">Jadwal kamu</p>
+              {selectedSlot && effectiveStart ? (
+                <>
+                  <p className="summary-time">
+                    {effectiveStart}<span>–</span>{endTime}
+                  </p>
+                  <p className="summary-date">
+                    {formatDate(selectedSlot.date)} <span className="summary-duration">{duration} menit</span>
+                  </p>
+                </>
+              ) : (
+                <p className="summary-empty">
+                  {selectedSlot ? 'Pilih durasi yang muat di slot ini.' : 'Pilih slot di sebelah kiri untuk mulai.'}
                 </p>
               )}
-              {selectedSlot.booked.length > 0 && (
-                <p className="slot-booked">Sudah terisi: {rangeText(selectedSlot.booked)}</p>
-              )}
+            </div>
 
-              <label htmlFor="purpose">Tujuan</label>
-              <input
-                id="purpose"
-                value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
-                placeholder="Contoh: Bimbingan skripsi bab 2"
-                required
-              />
+            {selectedSlot && (
+              <fieldset disabled={submitting} className="summary-fields">
+                <legend className="sr-only">Detail konsultasi</legend>
+                <label htmlFor="purpose">Tujuan</label>
+                <input
+                  id="purpose"
+                  value={purpose}
+                  onChange={(e) => setPurpose(e.target.value)}
+                  placeholder="Contoh: Bimbingan skripsi bab 2"
+                  required
+                />
 
-              <label htmlFor="meetingType">Jenis pertemuan</label>
-              <select id="meetingType" value={meetingType} onChange={(e) => setMeetingType(e.target.value)}>
-                <option value="offline">Offline</option>
-                <option value="online">Online</option>
-              </select>
+                <p className="picker-label" id="meetingLabel">Jenis pertemuan</p>
+                <div className="segmented" role="group" aria-labelledby="meetingLabel">
+                  {[
+                    ['offline', 'Offline', 'pin'],
+                    ['online', 'Online', 'video'],
+                  ].map(([value, label, icon]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={meetingType === value ? 'active' : undefined}
+                      aria-pressed={meetingType === value}
+                      onClick={() => setMeetingType(value)}
+                    >
+                      <Icon name={icon} size={16} /> {label}
+                    </button>
+                  ))}
+                </div>
 
-              <label htmlFor="notes">Catatan (opsional)</label>
-              <textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </fieldset>
-          )}
+                <label htmlFor="notes">Catatan (opsional)</label>
+                <textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+              </fieldset>
+            )}
 
-          {formError && <p role="alert" className="form-error">{formError}</p>}
+            {formError && <p role="alert" className="form-error">{formError}</p>}
 
-          <button type="submit" disabled={submitting || !selectedId}>
-            {submitting ? 'Mengirim...' : 'Ajukan konsultasi'}
-          </button>
+            <button type="submit" className="btn-block" disabled={submitting || !selectedId}>
+              {submitting ? 'Mengirim...' : 'Ajukan konsultasi'}
+            </button>
+          </aside>
         </form>
       )}
     </section>

@@ -50,7 +50,10 @@ export default function MyReservations() {
 
   return (
     <section>
-      <h1>Reservasi Saya</h1>
+      <header className="page-head">
+        <h1>Reservasi Saya</h1>
+        <p>Jadwal terdekat paling atas. Batalkan dari kartunya jika berhalangan.</p>
+      </header>
       <StatusTabs value={status} onChange={setStatus} />
 
       {actionError && <p role="alert" className="form-error">{actionError}</p>}

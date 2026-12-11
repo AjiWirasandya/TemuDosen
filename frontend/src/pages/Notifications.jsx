@@ -43,7 +43,10 @@ export default function Notifications() {
 
   return (
     <section>
-      <h1>Notifikasi</h1>
+      <header className="page-head">
+        <h1>Notifikasi</h1>
+        <p>Klik notifikasi yang belum dibaca untuk menandainya.</p>
+      </header>
       {loading && items.length === 0 && <p>Memuat...</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
       {!loading && !error && items.length === 0 && <p>Belum ada notifikasi.</p>}
@@ -56,11 +59,12 @@ export default function Notifications() {
             onClick={() => handleRead(n)}
             style={{ cursor: n.isRead ? 'default' : 'pointer' }}
           >
-            {!n.isRead && <strong>● </strong>}
-            {n.message}
-            <div>
-              <small>{formatDateTime(n.createdAt)}{n.isRead ? '' : ' · klik untuk tandai dibaca'}</small>
-            </div>
+            <span className="notif-dot" aria-hidden="true" />
+            <span className="notif-text">
+              {n.message}
+              <small>{formatDateTime(n.createdAt)}</small>
+            </span>
+            {!n.isRead && <span className="sr-only">Belum dibaca</span>}
           </li>
         ))}
       </ul>

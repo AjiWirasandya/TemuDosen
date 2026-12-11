@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getLecturers } from '../../api';
+import Icon from '../../components/Icon';
+import { initials } from '../../utils/format';
 
 export default function LecturerList() {
   const [search, setSearch] = useState('');
@@ -38,16 +40,22 @@ export default function LecturerList() {
 
   return (
     <section>
-      <h1>Daftar Dosen</h1>
+      <header className="page-head">
+        <h1>Daftar Dosen</h1>
+        <p>Pilih dosen untuk melihat jadwal konsultasi yang masih kosong.</p>
+      </header>
 
-      <label htmlFor="search">Cari nama atau departemen</label>{' '}
-      <input
-        id="search"
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Contoh: Andi atau Informatika"
-      />
+      <label htmlFor="search" className="sr-only">Cari nama atau departemen</label>
+      <div className="search-field">
+        <Icon name="search" />
+        <input
+          id="search"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari nama dosen atau jurusan"
+        />
+      </div>
 
       {loading && <p>Memuat...</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
@@ -55,12 +63,22 @@ export default function LecturerList() {
 
       <ul className="lecturer-list">
         {lecturers.map((l) => (
-          <li key={l.id} className="card">
-            <h2>{l.name}</h2>
-            <p>{l.academicTitle}</p>
-            <p>{l.department} · {l.studyProgram}</p>
-            {l.bio && <p>{l.bio}</p>}
-            <Link to={`/student/lecturers/${l.id}`}>Lihat jadwal</Link>
+          <li key={l.id}>
+            <Link to={`/student/lecturers/${l.id}`} className="lecturer-row">
+              <span className="avatar avatar-lg" aria-hidden="true">{initials(l.name)}</span>
+              <span className="lecturer-row-text">
+                <strong>{l.name}</strong>
+                <span className="lecturer-row-meta">
+                  {l.academicTitle && <span>{l.academicTitle}</span>}
+                  <span>{l.department}</span>
+                  <span>{l.studyProgram}</span>
+                </span>
+                {l.bio && <span className="lecturer-row-bio">{l.bio}</span>}
+              </span>
+              <span className="lecturer-row-cta">
+                Lihat jadwal <Icon name="arrowRight" size={16} />
+              </span>
+            </Link>
           </li>
         ))}
       </ul>

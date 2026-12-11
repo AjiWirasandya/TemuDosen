@@ -50,3 +50,12 @@ export function slotState(slot, now = new Date()) {
   if (new Date(y, m - 1, d, hh, mm) <= now) return 'past';
   return slot.free.length === 0 ? 'full' : 'open';
 }
+
+// "Dr. Andi Pratama, S.Kom." -> "AP" (gelar di depan dan di belakang koma diabaikan)
+export function initials(name) {
+  const words = String(name || '')
+    .split(',')[0]
+    .split(/\s+/)
+    .filter((w) => w && !/\.$/.test(w));
+  return ((words[0]?.[0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() || '?';
+}

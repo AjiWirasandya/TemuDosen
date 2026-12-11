@@ -61,7 +61,10 @@ export default function IncomingRequests() {
 
   return (
     <section>
-      <h1>Permintaan Masuk</h1>
+      <header className="page-head">
+        <h1>Permintaan Masuk</h1>
+        <p>Setujui atau tolak permintaan konsultasi dari mahasiswa.</p>
+      </header>
       <StatusTabs value={status} onChange={setStatus} />
 
       {actionInfo && <p role="status" className="form-success">{actionInfo}</p>}

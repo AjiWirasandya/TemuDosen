@@ -80,7 +80,10 @@ export default function ManageSlots() {
 
   return (
     <section>
-      <h1>Kelola Slot</h1>
+      <header className="page-head">
+        <h1>Kelola Slot</h1>
+        <p>Buka rentang waktu konsultasi. Mahasiswa memilih jam dan durasi di dalamnya.</p>
+      </header>
 
       <form onSubmit={handleCreate}>
         <fieldset disabled={submitting}>
@@ -97,8 +100,8 @@ export default function ManageSlots() {
         </fieldset>
 
         <p className="form-hint">
-          Buka satu rentang waktu, misalnya 09:00–14:00. Mahasiswa memilih jam mulai dan durasi sendiri di
-          dalamnya, jadi beberapa mahasiswa bisa konsultasi di satu slot. Menit harus kelipatan 5.
+          Contoh 09:00–14:00. Beberapa mahasiswa bisa konsultasi di satu slot selama waktunya tidak bertabrakan.
+          Menit harus kelipatan 5.
         </p>
 
         {formError && <p role="alert" className="form-error">{formError}</p>}

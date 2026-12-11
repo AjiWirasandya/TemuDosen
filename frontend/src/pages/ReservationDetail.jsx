@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getReservation, updateReservationStatus } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import Icon from '../components/Icon';
 import { homeFor } from '../auth/roles';
 import { MEETING_LABEL, STATUS_LABEL, formatDate, formatDateTime } from '../utils/format';
 import { actionsFor } from '../utils/reservationActions';
@@ -81,7 +82,9 @@ export default function ReservationDetail() {
 
   return (
     <section>
-      <Link to={backTo}>&larr; Kembali</Link>
+      <Link to={backTo} className="back-link">
+        <Icon name="arrowLeft" size={16} /> Kembali
+      </Link>
       <h1>Reservasi #{r.id}</h1>
 
       <div className="card">
