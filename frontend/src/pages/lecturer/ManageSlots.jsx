@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { closeAvailability, createAvailability, getMyAvailabilities } from '../../api';
+import { SLOT_STATUS_LABEL, formatDate } from '../../utils/format';
+
+// Hanya untuk membatasi input tanggal di form; validasi sebenarnya tetap di backend.
+function todayLocal() {
+  return new Date().toLocaleDateString('en-CA'); // "YYYY-MM-DD"
+}
+
+export default function ManageSlots() {
+  const [slots, setSlots] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    getMyAvailabilities()
+      .then((data) => {
+        if (active) setSlots(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setSlots([]);
+        setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  async function handleCreate(e) {
+    e.preventDefault();
+    setFormError('');
+    setSuccess('');
+    setSubmitting(true);
+    try {
+      await createAvailability({ date, startTime, endTime });
+      setSuccess('Slot berhasil ditambahkan.');
+      setDate('');
+      setStartTime('');
+      setEndTime('');
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setFormError(err.message); // 400 (format/jam/tanggal lewat) atau 409 (bertabrakan)
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleClose(slot) {
+    if (!window.confirm('Tutup slot ini? Slot tidak akan bisa dibooking lagi.')) return;
+    setActionError('');
+    setBusyId(slot.id);
+    try {
+      await closeAvailability(slot.id);
+    } catch (err) {
+      setActionError(err.message); // mis. 409: slot sudah dibooking
+    } finally {
+      setBusyId(null);
+      setReloadKey((k) => k + 1);
+    }
+  }
+
+  return (
+    <section>
+      <h1>Kelola Slot</h1>
+
+      <form onSubmit={handleCreate}>
+        <fieldset disabled={submitting}>
+          <legend>Tambah slot</legend>
+
+          <label htmlFor="date">Tanggal</label>
+          <input id="date" type="date" min={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} required />
+
+          <label htmlFor="startTime">Jam mulai</label>
+          <input id="startTime" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+
+          <label htmlFor="endTime">Jam selesai</label>
+          <input id="endTime" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
+        </fieldset>
+
+        {formError && <p role="alert" className="form-error">{formError}</p>}
+        {success && <p role="status" className="form-success">{success}</p>}
+
+        <button type="submit" disabled={submitting}>{submitting ? 'Menyimpan...' : 'Tambah slot'}</button>
+      </form>
+
+      <h2>Slot saya</h2>
+      {actionError && <p role="alert" className="form-error">{actionError}</p>}
+      {loading && <p>Memuat...</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      {!loading && !error && slots.length === 0 && <p>Belum ada slot.</p>}
+
+      {!loading && (
+        <ul className="slot-list">
+          {slots.map((s) => (
+            <li key={s.id} className="card">
+              <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
+              <strong>{SLOT_STATUS_LABEL[s.status] || s.status}</strong>{' '}
+              {s.status === 'open' && (
+                <button type="button" disabled={busyId === s.id} onClick={() => handleClose(s)}>
+                  {busyId === s.id ? 'Menutup...' : 'Tutup'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
