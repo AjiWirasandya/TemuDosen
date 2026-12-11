@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { closeAvailability, createAvailability, getMyAvailabilities } from '../../api';
 import { SLOT_STATE, formatDate, slotState } from '../../utils/format';
+import SlotTimeline from '../../components/SlotTimeline';
 
 // Hanya untuk membatasi input tanggal di form; validasi sebenarnya tetap di backend.
 function todayLocal() {
@@ -125,6 +126,7 @@ export default function ManageSlots() {
                     {busyId === s.id ? 'Menutup...' : 'Tutup'}
                   </button>
                 )}
+                {state !== 'closed' && state !== 'past' && <SlotTimeline slot={s} />}
                 {s.booked.length > 0 && (
                   <small className="slot-booked">
                     Terisi: {s.booked.map((b) => `${b.startTime}–${b.endTime}`).join(', ')}

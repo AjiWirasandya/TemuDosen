@@ -85,20 +85,40 @@ export default function ReservationDetail() {
       <h1>Reservasi #{r.id}</h1>
 
       <div className="card">
-        <p>Status: <strong className={`badge badge-${r.status}`}>{STATUS_LABEL[r.status] || r.status}</strong></p>
-        {isStudent ? (
-          <p>Dosen: {r.lecturerName}{r.academicTitle ? `, ${r.academicTitle}` : ''}</p>
-        ) : (
-          <p>Mahasiswa: {r.studentName}{r.studentNumber ? ` (NIM ${r.studentNumber})` : ''}</p>
-        )}
-        <p>
-          Jadwal: {formatDate(r.date)}, {r.startTime}–{r.endTime}
-          {r.durationMinutes ? ` (${r.durationMinutes} menit)` : ''}
-        </p>
-        <p>Jenis: {MEETING_LABEL[r.meetingType] || r.meetingType}</p>
-        <p>Tujuan: {r.purpose}</p>
-        {r.notes && <p>Catatan: {r.notes}</p>}
-        <small>Diajukan {formatDateTime(r.createdAt)}</small>
+        <dl className="detail-list">
+          <dt>Status</dt>
+          <dd>
+            <strong className={`badge badge-${r.status}`}>{STATUS_LABEL[r.status] || r.status}</strong>
+          </dd>
+          {isStudent ? (
+            <>
+              <dt>Dosen</dt>
+              <dd>{r.lecturerName}{r.academicTitle ? `, ${r.academicTitle}` : ''}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Mahasiswa</dt>
+              <dd>{r.studentName}{r.studentNumber ? ` (NIM ${r.studentNumber})` : ''}</dd>
+            </>
+          )}
+          <dt>Jadwal</dt>
+          <dd>
+            <strong>{formatDate(r.date)}, {r.startTime}–{r.endTime}</strong>
+            {r.durationMinutes ? ` (${r.durationMinutes} menit)` : ''}
+          </dd>
+          <dt>Jenis</dt>
+          <dd>{MEETING_LABEL[r.meetingType] || r.meetingType}</dd>
+          <dt>Tujuan</dt>
+          <dd>{r.purpose}</dd>
+          {r.notes && (
+            <>
+              <dt>Catatan</dt>
+              <dd>{r.notes}</dd>
+            </>
+          )}
+          <dt>Diajukan</dt>
+          <dd>{formatDateTime(r.createdAt)}</dd>
+        </dl>
       </div>
 
       {actions.length > 0 && (

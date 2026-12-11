@@ -21,9 +21,17 @@ export function formatDate(value) {
   });
 }
 
-// "2026-12-11 18:06:55.5" -> "2026-12-11 18:06" (cukup 16 karakter pertama, sesuai Panduan)
+// "2026-12-11 18:06:55.5" -> "11 Des 2026, 18.06" (di-parse manual agar tidak bergeser karena zona waktu)
 export function formatDateTime(value) {
-  return String(value || '').slice(0, 16);
+  const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return String(value || '').slice(0, 16);
+  const [, y, mo, d, hh, mm] = m;
+  const date = new Date(Number(y), Number(mo) - 1, Number(d)).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return `${date}, ${hh}.${mm}`;
 }
 
 // Keadaan slot untuk tampilan dosen. Backend hanya menyimpan open/closed;

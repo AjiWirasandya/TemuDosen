@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { createReservation, getLecturer, getLecturerAvailabilities } from '../../api';
 import { formatDate } from '../../utils/format';
 import { DURATION_OPTIONS, addMinutes, longestFree, startTimeGroups } from '../../utils/schedule';
+import SlotTimeline from '../../components/SlotTimeline';
 
 const rangeText = (ranges) => ranges.map((r) => `${r.startTime}–${r.endTime}`).join(', ');
 
@@ -133,10 +134,15 @@ export default function LecturerDetail() {
   return (
     <section>
       <Link to="/student">&larr; Daftar dosen</Link>
-      <h1>{lecturer.name}</h1>
-      <p>{lecturer.academicTitle}</p>
-      <p>{lecturer.department} · {lecturer.studyProgram}</p>
-      {lecturer.bio && <p>{lecturer.bio}</p>}
+      <header className="lecturer-header">
+        <h1>{lecturer.name}</h1>
+        <p className="lecturer-meta">
+          {lecturer.academicTitle && <span>{lecturer.academicTitle}</span>}
+          <span>{lecturer.department}</span>
+          <span>{lecturer.studyProgram}</span>
+        </p>
+        {lecturer.bio && <p className="lecturer-bio">{lecturer.bio}</p>}
+      </header>
 
       <h2>Slot tersedia</h2>
       {slots.length === 0 && <p>Belum ada slot tersedia.</p>}
@@ -149,19 +155,30 @@ export default function LecturerDetail() {
 
       {slots.length > 0 && (
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={submitting}>
-            <legend>Pilih slot</legend>
+          <fieldset disabled={submitting} className="slot-picker">
+            <legend className="sr-only">Pilih slot</legend>
             {slots.map((s) => (
-              <div key={s.id}>
+              <div key={s.id} className={`slot-option${selectedId === s.id ? ' is-selected' : ''}`}>
                 <label>
-                  <input
-                    type="radio"
-                    name="slot"
-                    value={s.id}
-                    checked={selectedId === s.id}
-                    onChange={() => selectSlot(s.id)}
-                  />{' '}
-                  {formatDate(s.date)}, {s.startTime}–{s.endTime}
+                  <span className="slot-option-head">
+                    <input
+                      type="radio"
+                      name="slot"
+                      value={s.id}
+                      checked={selectedId === s.id}
+                      onChange={() => selectSlot(s.id)}
+                    />
+                    <span className="slot-option-date">{formatDate(s.date)}</span>
+                    <span className="slot-option-range">{s.startTime}–{s.endTime}</span>
+                  </span>
+                  <SlotTimeline
+                    slot={s}
+                    selection={
+                      selectedId === s.id && effectiveStart
+                        ? { start: effectiveStart, end: addMinutes(effectiveStart, duration) }
+                        : null
+                    }
+                  />
                   <small className="slot-free">Kosong: {rangeText(s.free)}</small>
                 </label>
               </div>
@@ -172,35 +189,46 @@ export default function LecturerDetail() {
             <fieldset disabled={submitting}>
               <legend>Detail konsultasi</legend>
 
-              <div className="time-picker">
-                <div>
-                  <label htmlFor="duration">Durasi</label>
-                  <select id="duration" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-                    {DURATION_OPTIONS.map((d) => (
-                      <option key={d} value={d} disabled={d > maxFree}>
-                        {d} menit{d > maxFree ? ' (tidak muat)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="bookStart">Jam mulai</label>
-                  <select
-                    id="bookStart"
-                    value={effectiveStart}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    disabled={allTimes.length === 0}
+              <p className="picker-label" id="durationLabel">Durasi</p>
+              <div className="choice-row" role="group" aria-labelledby="durationLabel">
+                {DURATION_OPTIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`choice${duration === d ? ' active' : ''}`}
+                    aria-pressed={duration === d}
+                    disabled={d > maxFree}
+                    title={d > maxFree ? 'Tidak ada waktu kosong sepanjang ini' : undefined}
+                    onClick={() => setDuration(d)}
                   >
-                    {allTimes.length === 0 && <option value="">Tidak ada waktu kosong</option>}
-                    {groups.map((g) => (
-                      <optgroup key={g.label} label={`Kosong ${g.label}`}>
-                        {g.times.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
+                    {d} menit
+                  </button>
+                ))}
+              </div>
+
+              <p className="picker-label" id="startLabel">Jam mulai</p>
+              {allTimes.length === 0 && (
+                <p className="field-help">Tidak ada waktu kosong untuk durasi ini. Pilih durasi yang lebih pendek.</p>
+              )}
+              <div className="start-groups" role="group" aria-labelledby="startLabel">
+                {groups.map((g) => (
+                  <div key={g.label} className="start-group">
+                    <small>Kosong {g.label}</small>
+                    <div className="choice-row">
+                      {g.times.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          className={`choice choice-time${effectiveStart === t ? ' active' : ''}`}
+                          aria-pressed={effectiveStart === t}
+                          onClick={() => setStartTime(t)}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {effectiveStart && (
