@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "approved"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_student}}"
+order: 10000

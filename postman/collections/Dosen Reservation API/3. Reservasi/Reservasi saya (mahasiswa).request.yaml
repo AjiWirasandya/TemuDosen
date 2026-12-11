@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{base_url}}/reservations/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_student}}"
+order: 3000

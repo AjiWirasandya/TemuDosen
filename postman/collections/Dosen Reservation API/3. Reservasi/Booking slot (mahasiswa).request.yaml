@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/reservations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "availabilityId": {{availability_id}},
+      "purpose": "Bimbingan skripsi bab 2",
+      "meetingType": "offline",
+      "notes": "Membawa draft"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_student}}"
+order: 1000

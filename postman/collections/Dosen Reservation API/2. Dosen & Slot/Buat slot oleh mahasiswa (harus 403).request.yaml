@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/availabilities"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "date": "2026-12-20",
+      "startTime": "09:00",
+      "endTime": "10:00"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_student}}"
+order: 6000

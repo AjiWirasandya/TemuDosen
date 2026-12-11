@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/reservations/me?status=pending"
+method: GET
+queryParams:
+  status: pending
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_lecturer}}"
+order: 4000

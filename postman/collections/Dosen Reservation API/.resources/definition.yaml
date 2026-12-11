@@ -1,0 +1,9 @@
+$kind: collection
+description: ""
+variables:
+  base_url: http://localhost:5000/api
+  token_student: ""
+  token_lecturer: ""
+  lecturer_id: "1"
+  availability_id: "1"
+  reservation_id: "1"

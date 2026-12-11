@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "rejected",
+      "note": "Jadwal bentrok"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_lecturer}}"
+order: 7000

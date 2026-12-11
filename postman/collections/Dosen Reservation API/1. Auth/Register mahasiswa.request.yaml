@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Mahasiswa Baru",
+      "email": "baru@kampus.ac.id",
+      "password": "rahasia123",
+      "studentNumber": "S999",
+      "department": "Informatika",
+      "studyProgram": "Teknik Informatika",
+      "academicYear": 2024
+    }
+auth:
+  type: noauth
+order: 3000

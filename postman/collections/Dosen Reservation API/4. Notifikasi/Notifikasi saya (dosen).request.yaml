@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{base_url}}/notifications/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_lecturer}}"
+order: 1000
