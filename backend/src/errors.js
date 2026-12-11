@@ -27,6 +27,10 @@ function errorHandler(err, req, res, next) {
   if (err.code === '23505') {
     return res.status(409).json({ error: { message: 'Data bentrok dengan data yang sudah ada' } });
   }
+  // Exclusion constraint (lihat sql/002_flexible_duration.sql): waktu reservasi bertabrakan.
+  if (err.code === '23P01') {
+    return res.status(409).json({ error: { message: 'Waktu yang dipilih sudah dibooking mahasiswa lain' } });
+  }
   // Nilai enum tidak valid, format waktu salah, dsb.
   if (err.code === '22P02' || err.code === '22007' || err.code === '22008') {
     return res.status(400).json({ error: { message: 'Format data tidak valid' } });

@@ -1,20 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { getMyReservations, updateReservationStatus } from '../../api';
-import { MEETING_LABEL, STATUS_LABEL, formatDate, formatDateTime } from '../../utils/format';
+import ReservationBoard from '../../components/ReservationBoard';
+import StatusTabs from '../../components/StatusTabs';
 
-// Tombol per status reservasi untuk dosen (Panduan bagian 7). Status lain tidak punya tombol.
-const ACTIONS = {
-  pending: [
-    { status: 'approved', label: 'Setujui' },
-    { status: 'rejected', label: 'Tolak', confirm: 'Tolak permintaan ini?' },
-  ],
-  approved: [
-    { status: 'completed', label: 'Tandai selesai' },
-    { status: 'cancelled', label: 'Batalkan', confirm: 'Batalkan reservasi ini?' },
-  ],
-};
-
+// Permintaan konsultasi untuk slot milik dosen. Tombol aksi mengikuti Panduan bagian 7.
 export default function IncomingRequests() {
   const [status, setStatus] = useState('');
   const [items, setItems] = useState([]);
@@ -62,50 +51,15 @@ export default function IncomingRequests() {
   return (
     <section>
       <h1>Permintaan Masuk</h1>
-
-      <label htmlFor="status">Filter status</label>{' '}
-      <select id="status" value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="">Semua</option>
-        {Object.entries(STATUS_LABEL).map(([value, label]) => (
-          <option key={value} value={value}>{label}</option>
-        ))}
-      </select>
+      <StatusTabs value={status} onChange={setStatus} />
 
       {actionError && <p role="alert" className="form-error">{actionError}</p>}
-      {loading && <p>Memuat...</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
-      {!loading && !error && items.length === 0 && <p>Belum ada permintaan.</p>}
+      {loading && items.length === 0 && <p>Memuat...</p>}
+      {!loading && !error && items.length === 0 && <p className="res-empty">Belum ada permintaan dengan status ini.</p>}
 
-      {!loading && (
-        <ul className="reservation-list">
-          {items.map((r) => (
-            <li key={r.id} className="card">
-              <h2>{r.studentName}</h2>
-              <p>NIM: {r.studentNumber}</p>
-              <p>{formatDate(r.date)}, {r.startTime}–{r.endTime}</p>
-              <p>Jenis: {MEETING_LABEL[r.meetingType] || r.meetingType}</p>
-              <p>Tujuan: {r.purpose}</p>
-              {r.notes && <p>Catatan: {r.notes}</p>}
-              <p>Status: <strong>{STATUS_LABEL[r.status] || r.status}</strong></p>
-              <small>Diajukan {formatDateTime(r.createdAt)}</small>{' '}
-              <Link to={`/lecturer/reservations/${r.id}`}>Detail &amp; riwayat</Link>
-              {(ACTIONS[r.status] || []).length > 0 && (
-                <div>
-                  {ACTIONS[r.status].map((action) => (
-                    <button
-                      key={action.status}
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() => handleAction(r, action)}
-                    >
-                      {action.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+      {items.length > 0 && (
+        <ReservationBoard items={items} role="lecturer" busyId={busyId} onAction={handleAction} />
       )}
     </section>
   );

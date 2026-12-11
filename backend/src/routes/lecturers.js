@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../db');
 const { HttpError, parseId } = require('../errors');
 const { authenticate } = require('../auth');
+const { SLOT_COLUMNS, attachRanges } = require('../slots');
 
 const router = express.Router();
 router.use(authenticate);
@@ -34,18 +35,20 @@ router.get('/:id', async (req, res) => {
   res.json({ data: rows[0] });
 });
 
-// GET /api/lecturers/:id/availabilities — slot mendatang yang masih bisa dibooking
+// GET /api/lecturers/:id/availabilities
+// Slot dosen yang masih punya waktu kosong, lengkap dengan rentang "free" dan "booked".
 router.get('/:id/availabilities', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT id, "lecturerId", to_char(date, 'YYYY-MM-DD') AS date, "startTime", "endTime", status
-       FROM "Availability"
-      WHERE "lecturerId" = $1
-        AND status = 'open'
-        AND (date::date + "startTime"::time) > LOCALTIMESTAMP
-      ORDER BY date, "startTime"`,
+    `SELECT ${SLOT_COLUMNS}
+       FROM "Availability" a
+      WHERE a."lecturerId" = $1
+        AND a.status = 'open'
+        AND (a.date::date + a."endTime"::time) > LOCALTIMESTAMP
+      ORDER BY a.date, a."startTime"`,
     [parseId(req.params.id)]
   );
-  res.json({ data: rows });
+  const slots = await attachRanges(pool, rows);
+  res.json({ data: slots.filter((s) => s.free.length > 0) });
 });
 
 module.exports = router;

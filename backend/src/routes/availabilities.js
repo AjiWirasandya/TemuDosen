@@ -2,32 +2,39 @@ const express = require('express');
 const { pool } = require('../db');
 const { HttpError, parseId } = require('../errors');
 const { authenticate, authorize } = require('../auth');
+const { TIME_RE, STEP_MINUTES, MIN_DURATION, toMinutes } = require('../schedule');
+const { SLOT_COLUMNS, attachRanges } = require('../slots');
 
 const router = express.Router();
 router.use(authenticate, authorize('lecturer'));
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/; // HH:MM, 24 jam
 
-const SLOT_COLUMNS = `id, "lecturerId", to_char(date, 'YYYY-MM-DD') AS date, "startTime", "endTime", status`;
-
-// GET /api/availabilities/me — semua slot milik dosen yang login (termasuk booked/closed)
+// GET /api/availabilities/me — semua slot milik dosen yang login, dengan rentang booked/free
 router.get('/me', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT ${SLOT_COLUMNS} FROM "Availability" WHERE "lecturerId" = $1 ORDER BY date DESC, "startTime"`,
+    `SELECT ${SLOT_COLUMNS} FROM "Availability" a WHERE a."lecturerId" = $1 ORDER BY a.date DESC, a."startTime"`,
     [req.user.lecturerId]
   );
-  res.json({ data: rows });
+  res.json({ data: await attachRanges(pool, rows) });
 });
 
-// POST /api/availabilities  body: { date: "2026-12-15", startTime: "09:00", endTime: "10:00" }
+// POST /api/availabilities  body: { date: "2026-12-15", startTime: "09:00", endTime: "12:00" }
+// Satu slot = satu rentang waktu. Mahasiswa memilih jam dan durasi di dalamnya.
 router.post('/', async (req, res) => {
   const { date, startTime, endTime } = req.body || {};
   if (!DATE_RE.test(date || '')) throw new HttpError(400, 'date harus berformat YYYY-MM-DD');
   if (!TIME_RE.test(startTime || '') || !TIME_RE.test(endTime || '')) {
     throw new HttpError(400, 'startTime dan endTime harus berformat HH:MM');
   }
-  if (startTime >= endTime) throw new HttpError(400, 'startTime harus lebih awal dari endTime');
+  const start = toMinutes(startTime);
+  const end = toMinutes(endTime);
+  if (start % STEP_MINUTES !== 0 || end % STEP_MINUTES !== 0) {
+    throw new HttpError(400, `Menit pada startTime dan endTime harus kelipatan ${STEP_MINUTES}`);
+  }
+  if (end - start < MIN_DURATION) {
+    throw new HttpError(400, `Slot minimal ${MIN_DURATION} menit dan startTime harus lebih awal dari endTime`);
+  }
   if (!req.user.lecturerId) throw new HttpError(403, 'Profil dosen tidak ditemukan untuk akun ini');
 
   const { rows: check } = await pool.query(
@@ -45,10 +52,11 @@ router.post('/', async (req, res) => {
   const { rows } = await pool.query(
     `INSERT INTO "Availability" ("lecturerId", date, "startTime", "endTime")
      VALUES ($1, $2::date, $3, $4)
-     RETURNING ${SLOT_COLUMNS}`,
+     RETURNING id`,
     [req.user.lecturerId, date, startTime, endTime]
   );
-  res.status(201).json({ data: rows[0] });
+  const { rows: slot } = await pool.query(`SELECT ${SLOT_COLUMNS} FROM "Availability" a WHERE a.id = $1`, [rows[0].id]);
+  res.status(201).json({ data: (await attachRanges(pool, slot))[0] });
 });
 
 // DELETE /api/availabilities/:id — menutup slot (status 'closed').
@@ -56,20 +64,22 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const id = parseId(req.params.id);
   const { rows } = await pool.query(
-    `UPDATE "Availability" SET status = 'closed'
-      WHERE id = $1 AND "lecturerId" = $2 AND status = 'open'
-      RETURNING ${SLOT_COLUMNS}`,
+    `SELECT a.status,
+            EXISTS (SELECT 1 FROM "Reservation" r
+                     WHERE r."availabilityId" = a.id AND r.status IN ('pending', 'approved')) AS "hasActive"
+       FROM "Availability" a
+      WHERE a.id = $1 AND a."lecturerId" = $2`,
     [id, req.user.lecturerId]
   );
-  if (rows[0]) return res.json({ data: rows[0] });
+  if (!rows[0]) throw new HttpError(404, 'Slot tidak ditemukan');
+  if (rows[0].status === 'closed') throw new HttpError(409, 'Slot sudah ditutup');
+  if (rows[0].hasActive) {
+    throw new HttpError(409, 'Masih ada reservasi aktif di slot ini; tolak atau batalkan dulu');
+  }
 
-  const { rows: existing } = await pool.query(
-    `SELECT status FROM "Availability" WHERE id = $1 AND "lecturerId" = $2`,
-    [id, req.user.lecturerId]
-  );
-  if (!existing[0]) throw new HttpError(404, 'Slot tidak ditemukan');
-  if (existing[0].status === 'booked') throw new HttpError(409, 'Slot sudah dibooking; tolak atau batalkan reservasinya dulu');
-  throw new HttpError(409, 'Slot sudah ditutup');
+  await pool.query(`UPDATE "Availability" SET status = 'closed' WHERE id = $1`, [id]);
+  const { rows: slot } = await pool.query(`SELECT ${SLOT_COLUMNS} FROM "Availability" a WHERE a.id = $1`, [id]);
+  res.json({ data: (await attachRanges(pool, slot))[0] });
 });
 
 module.exports = router;

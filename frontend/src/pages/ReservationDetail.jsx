@@ -75,7 +75,7 @@ export default function ReservationDetail() {
       <h1>Reservasi #{r.id}</h1>
 
       <div className="card">
-        <p>Status: <strong>{STATUS_LABEL[r.status] || r.status}</strong></p>
+        <p>Status: <strong className={`badge badge-${r.status}`}>{STATUS_LABEL[r.status] || r.status}</strong></p>
         {isStudent ? (
           <p>Dosen: {r.lecturerName}{r.academicTitle ? `, ${r.academicTitle}` : ''}</p>
         ) : (
@@ -100,7 +100,11 @@ export default function ReservationDetail() {
           />
           <div>
             {actions.map((action) => (
-              <button key={action.status} type="button" disabled={busy} onClick={() => handleAction(action)}>
+              <button
+                key={action.status}
+                type="button"
+                className={action.confirm ? 'btn-danger' : undefined}
+                disabled={busy} onClick={() => handleAction(action)}>
                 {action.label}
               </button>
             ))}

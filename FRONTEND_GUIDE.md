@@ -119,6 +119,19 @@ Pakai endpoint ini saat aplikasi dibuka untuk memeriksa token masih berlaku.
 
 ## 5. Dosen dan slot
 
+### Konsep penting: slot = rentang waktu
+
+Dosen membuka **slot berupa rentang**, misalnya `09:00–12:00`. Mahasiswa memilih **jam mulai dan durasi** di dalam rentang itu, misalnya `09:20` selama `20` menit. Beberapa mahasiswa bisa booking di satu slot selama waktunya tidak bertabrakan.
+
+Aturan waktu (divalidasi backend):
+- Jam mulai harus kelipatan **5 menit** (`09:00`, `09:05`, ... ; `09:03` ditolak)
+- Durasi minimal **10 menit**, kelipatan 5
+- Harus berada di dalam rentang slot dan belum lewat
+
+Setiap slot dikirim lengkap dengan:
+- `booked`: waktu yang sudah diambil (tanpa nama mahasiswa)
+- `free`: rentang yang masih bisa dibooking. **Gunakan ini untuk membangun pilihan jam di UI.**
+
 ### GET `/lecturers?search=` (login)
 
 `search` opsional, mencari di nama dan departemen.
@@ -144,35 +157,53 @@ Satu objek dengan bentuk yang sama seperti item di atas.
 
 ### GET `/lecturers/:id/availabilities` (login)
 
-Hanya slot **mendatang** yang masih `open` (bisa dibooking).
+Slot mendatang yang masih punya waktu kosong.
 
 ```json
 {
   "data": [
-    { "id": 7, "lecturerId": 1, "date": "2026-12-15", "startTime": "09:00", "endTime": "10:00", "status": "open" }
+    {
+      "id": 7, "lecturerId": 1, "date": "2026-12-15",
+      "startTime": "09:00", "endTime": "12:00", "status": "open",
+      "booked": [
+        { "startTime": "09:30", "endTime": "09:50", "status": "approved" }
+      ],
+      "free": [
+        { "startTime": "09:00", "endTime": "09:30", "minutes": 30 },
+        { "startTime": "09:50", "endTime": "12:00", "minutes": 130 }
+      ]
+    }
   ]
 }
 ```
 
+Saran UI form booking:
+1. Mahasiswa memilih durasi: `15`, `20`, `30`, `45`, atau `60` menit.
+2. Tampilkan pilihan jam mulai: untuk setiap rentang di `free`, buat opsi setiap 5 menit dari `startTime` sampai `endTime − durasi`.
+3. Urutkan opsi yang menempel ke awal rentang kosong di paling atas, supaya tidak tercipta celah kecil yang tidak terpakai.
+
+Untuk slot hari ini, `free` sudah otomatis dimulai dari waktu sekarang (dibulatkan ke atas ke 5 menit).
+
 ### GET `/availabilities/me` (dosen)
 
-Semua slot milik dosen yang login, termasuk yang `booked` dan `closed`. Bentuk item sama seperti di atas.
+Semua slot milik dosen yang login, termasuk yang `closed`, dengan `booked` dan `free`. Bentuk item sama seperti di atas.
 
 ### POST `/availabilities` (dosen)
 
 ```json
-{ "date": "2026-12-15", "startTime": "09:00", "endTime": "10:00" }
+{ "date": "2026-12-15", "startTime": "09:00", "endTime": "12:00" }
 ```
 
-Response 201: satu objek slot.
-Gagal: 400 (format salah, jam mulai ≥ jam selesai, tanggal sudah lewat), 409 (bertabrakan dengan slot lain milik dosen itu).
-
-Rekomendasi UI: `<input type="date">` dan `<input type="time">` sudah menghasilkan format yang benar.
+Menit pada `startTime` dan `endTime` harus kelipatan 5, panjang minimal 10 menit.
+Response 201: satu objek slot (dengan `booked` dan `free`).
+Gagal: 400 (format salah, menit bukan kelipatan 5, tanggal sudah lewat), 409 (bertabrakan dengan slot lain milik dosen itu).
 
 ### DELETE `/availabilities/:id` (dosen)
 
 Menutup slot (status menjadi `closed`), tidak menghapus permanen.
-Gagal: 409 jika slot sudah dibooking (tolak/batalkan reservasinya dulu).
+Gagal: 409 jika masih ada reservasi `pending`/`approved` di slot itu.
+
+Status slot sekarang hanya `open` atau `closed`. Status `booked` tidak dipakai lagi.
 
 ## 6. Reservasi
 
@@ -192,26 +223,40 @@ Gagal: 409 jika slot sudah dibooking (tolak/batalkan reservasinya dulu).
   "studentNumber": "M001",
   "availabilityId": 7,
   "date": "2026-12-15",
-  "startTime": "09:00",
-  "endTime": "10:00",
+  "startTime": "09:20",
+  "endTime": "09:40",
+  "durationMinutes": 20,
+  "windowStart": "09:00",
+  "windowEnd": "12:00",
   "lecturerId": 1,
   "lecturerName": "Dr. Andi Pratama",
   "academicTitle": "Dr., M.Kom."
 }
 ```
 
-Catatan: `studentId` di sini adalah **id user** mahasiswa (sama dengan `user.id` saat login), bukan `studentId` dari `/auth/me`.
+- `startTime` / `endTime` / `durationMinutes`: jam konsultasi **milik reservasi ini**. Tampilkan ini ke user.
+- `windowStart` / `windowEnd`: rentang slot yang dibuka dosen (informasi tambahan).
+- `studentId` adalah **id user** mahasiswa (sama dengan `user.id` saat login), bukan `studentId` dari `/auth/me`.
 
 ### POST `/reservations` (mahasiswa)
 
 ```json
-{ "availabilityId": 7, "purpose": "Bimbingan skripsi bab 2", "meetingType": "offline", "notes": "opsional" }
+{
+  "availabilityId": 7,
+  "startTime": "09:20",
+  "durationMinutes": 20,
+  "purpose": "Bimbingan skripsi bab 2",
+  "meetingType": "offline",
+  "notes": "opsional"
+}
 ```
 
-`meetingType` hanya `"offline"` atau `"online"`. `notes` boleh dikosongkan.
+- `startTime` dan `durationMinutes` harus diisi **bersamaan**. Jika keduanya tidak dikirim, reservasi mengambil seluruh rentang slot.
+- `meetingType` hanya `"offline"` atau `"online"`. `notes` boleh dikosongkan.
+
 Response 201: objek reservasi dengan `status: "pending"`.
-Gagal: 400 (purpose kosong, meetingType salah, slot sudah lewat), 404 (slot tidak ada),
-**409 (slot sudah dibooking orang lain)**: tampilkan pesan lalu muat ulang daftar slot.
+Gagal: 400 (input salah, di luar rentang slot, waktu sudah lewat), 404 (slot tidak ada),
+**409 (waktu bertabrakan dengan reservasi lain atau slot sudah ditutup)**: tampilkan pesan lalu muat ulang slot.
 
 ### GET `/reservations/me?status=` (mahasiswa atau dosen)
 
@@ -246,7 +291,22 @@ Satu-satunya cara mengubah status. Tidak ada endpoint `/approve`, `/reject`, dll
 ```
 
 Response 200: objek reservasi yang sudah diperbarui.
-Gagal: 409 jika perubahan status tidak diizinkan.
+Gagal: 409 jika perubahan status tidak diizinkan, atau jika `completed` dikirim sebelum jam mulai konsultasi.
+
+### Selesai lebih awal
+
+Jika dosen menandai `completed` **sebelum** `endTime`:
+- `endTime` reservasi dipotong ke waktu sekarang, sehingga durasi yang tercatat sesuai kenyataan.
+- Sisa waktunya otomatis muncul lagi di `free` dan bisa dibooking mahasiswa lain.
+- Mahasiswa dengan reservasi `approved` berikutnya di hari yang sama mendapat notifikasi bahwa dosen sudah tersedia. Jadwal resminya tidak berubah.
+
+Respons untuk kasus ini berisi field tambahan:
+
+```json
+{ "data": { "...": "objek reservasi", "earlyFinish": { "notifiedReservationId": 38, "notifiedStudent": "Citra Lestari" } } }
+```
+
+`notifiedStudent` bernilai `null` jika tidak ada mahasiswa berikutnya. Tampilkan sebagai toast, misalnya: *"Selesai. Citra Lestari sudah diberi tahu bahwa Anda tersedia."*
 
 ## 7. Aturan tombol berdasarkan role dan status
 
@@ -257,7 +317,7 @@ Backend menolak semua perubahan di luar tabel ini. Frontend cukup menampilkan to
 | Mahasiswa | `pending` | Batalkan | `{ "status": "cancelled" }` |
 | Mahasiswa | `approved` | Batalkan | `{ "status": "cancelled" }` |
 | Dosen | `pending` | Setujui, Tolak | `{ "status": "approved" }` / `{ "status": "rejected" }` |
-| Dosen | `approved` | Tandai selesai, Batalkan | `{ "status": "completed" }` / `{ "status": "cancelled" }` |
+| Dosen | `approved` | Tandai selesai (hanya setelah jam mulai), Batalkan | `{ "status": "completed" }` / `{ "status": "cancelled" }` |
 | Siapa pun | `rejected`, `cancelled`, `completed` | Tidak ada tombol | — |
 
 Label status untuk ditampilkan: `pending` = Menunggu, `approved` = Disetujui, `rejected` = Ditolak, `cancelled` = Dibatalkan, `completed` = Selesai.
@@ -296,7 +356,7 @@ Akun demo: mahasiswa `mhs1@kampus.ac.id` / `mhs123`. Minta password akun dosen k
 
 **Mahasiswa**
 1. Daftar dosen (`GET /lecturers`)
-2. Detail dosen + slot tersedia + form booking (`GET /lecturers/:id`, `GET /lecturers/:id/availabilities`, `POST /reservations`)
+2. Detail dosen + slot tersedia + form booking (pilih durasi, lalu jam mulai dari `free`) (`GET /lecturers/:id`, `GET /lecturers/:id/availabilities`, `POST /reservations`)
 3. Reservasi saya + tombol Batalkan (`GET /reservations/me`, `PATCH /reservations/:id/status`)
 
 **Dosen**

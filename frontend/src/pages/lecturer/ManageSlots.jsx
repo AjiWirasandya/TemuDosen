@@ -112,9 +112,9 @@ export default function ManageSlots() {
           {slots.map((s) => (
             <li key={s.id} className="card">
               <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
-              <strong>{SLOT_STATUS_LABEL[s.status] || s.status}</strong>{' '}
+              <strong className={`badge badge-${s.status}`}>{SLOT_STATUS_LABEL[s.status] || s.status}</strong>{' '}
               {s.status === 'open' && (
-                <button type="button" disabled={busyId === s.id} onClick={() => handleClose(s)}>
+                <button type="button" className="btn-danger" disabled={busyId === s.id} onClick={() => handleClose(s)}>
                   {busyId === s.id ? 'Menutup...' : 'Tutup'}
                 </button>
               )}

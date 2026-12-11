@@ -7,7 +7,8 @@ Node.js + Express + PostgreSQL (library `pg`, tanpa ORM).
 1. Salin isi folder ini ke folder `backend` proyekmu.
 2. `npm install`
 3. Salin `.env.example` menjadi `.env`, lalu isi password PostgreSQL dan `JWT_SECRET`.
-4. Buka `sql/001_active_reservation_index.sql` di Query Tool pgAdmin dan jalankan.
+4. Jalankan migrasi berurutan di Query Tool pgAdmin (buka file dengan ikon folder, lalu F5):
+   `sql/001_active_reservation_index.sql`, lalu `sql/002_flexible_duration.sql`.
 5. Jika password di tabel `"User"` masih plaintext: `npm run hash-passwords`
    (login tetap memakai password lama).
 6. `npm run dev` → `API berjalan di http://localhost:5000`
@@ -24,11 +25,11 @@ Semua endpoint selain `health`, `login`, dan `register` butuh header `Authorizat
 | GET | `/api/auth/me` | Login | Data user yang login |
 | GET | `/api/lecturers?search=` | Login | Daftar dosen |
 | GET | `/api/lecturers/:id` | Login | Detail dosen |
-| GET | `/api/lecturers/:id/availabilities` | Login | Slot mendatang yang masih `open` |
+| GET | `/api/lecturers/:id/availabilities` | Login | Slot mendatang yang masih punya waktu kosong, dengan `booked` dan `free` |
 | GET | `/api/availabilities/me` | Dosen | Semua slot milik dosen |
-| POST | `/api/availabilities` | Dosen | `{ date: "YYYY-MM-DD", startTime: "HH:MM", endTime: "HH:MM" }` |
+| POST | `/api/availabilities` | Dosen | Buka rentang: `{ date: "YYYY-MM-DD", startTime: "HH:MM", endTime: "HH:MM" }` |
 | DELETE | `/api/availabilities/:id` | Dosen | Menutup slot (status `closed`) |
-| POST | `/api/reservations` | Mahasiswa | `{ availabilityId, purpose, meetingType: "offline"\|"online", notes? }` |
+| POST | `/api/reservations` | Mahasiswa | `{ availabilityId, startTime?, durationMinutes?, purpose, meetingType, notes? }` |
 | GET | `/api/reservations/me?status=` | Mahasiswa/Dosen | Mahasiswa: miliknya. Dosen: permintaan untuk slotnya |
 | GET | `/api/reservations/:id` | Pemilik | Detail + riwayat status |
 | PATCH | `/api/reservations/:id/status` | Mahasiswa/Dosen | `{ status, note? }` |
@@ -52,14 +53,19 @@ transisi status tidak sah).
 | Dosen | pending | approved, rejected |
 | Dosen | approved | completed, cancelled |
 
-- Booking mengubah slot menjadi `booked`. Reject/cancel membuka slot kembali (`open`).
+- Slot adalah **rentang waktu** (mis. 09:00–12:00). Mahasiswa memilih jam mulai (kelipatan 5 menit)
+  dan durasi (minimal 10 menit) di dalamnya. Tanpa `startTime`/`durationMinutes`, reservasi mengambil seluruh slot.
+- Dua reservasi `pending`/`approved` di satu slot tidak boleh tumpang tindih. Dijaga dua lapis:
+  baris slot dikunci selama booking (`FOR UPDATE`), dan exclusion constraint `Reservation_no_overlap` di database.
+- Reject/cancel otomatis membebaskan waktunya.
+- `completed` hanya bisa setelah jam mulai. Jika selesai sebelum jam selesai, `endAt` dipotong ke waktu
+  sekarang (sisa waktu bisa dibooking lagi) dan mahasiswa `approved` berikutnya di hari itu diberi notifikasi.
 - Setiap perubahan status dicatat di `ReservationLog` dan membuat `Notification` untuk pihak lain.
-- Booking serentak ke slot yang sama: hanya satu yang berhasil, sisanya 409
-  (klaim slot atomik + unique index sebagai pengaman terakhir).
 
 ## Catatan skema
 
 - `Reservation.studentId` mengacu ke `User.id`, bukan `Student.id`.
-- `startTime`/`endTime` disimpan sebagai teks `HH:MM`.
+- `Availability.startTime`/`endTime` disimpan sebagai teks `HH:MM`; `Reservation.startAt`/`endAt` (migrasi 002) bertipe timestamp.
+- Status `Availability` yang dipakai hanya `open` dan `closed`.
 - Fungsi `set_updated_at()` di database tidak dipakai (tidak terpasang sebagai trigger,
   dan merujuk kolom `updated_at` yang tidak ada). Backend mengisi `updatedAt` sendiri.
