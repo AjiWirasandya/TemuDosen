@@ -19,7 +19,7 @@ export default function AuthIntro() {
 
       <div className="intro-body">
         <div className="intro-copy">
-          <h1>Pesan jadwal konsultasi dengan dosen.</h1>
+          <h1>Ajukan jadwal konsultasi dengan dosen.</h1>
           <p>
             Dosen membuka rentang waktu konsultasi. Mahasiswa memilih jam mulai dan durasi di dalamnya,
             lalu statusnya bisa dipantau sampai konsultasi selesai.
