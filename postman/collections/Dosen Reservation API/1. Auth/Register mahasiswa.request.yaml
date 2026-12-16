@@ -11,7 +11,7 @@ body:
       "email": "baru@kampus.ac.id",
       "password": "rahasia123",
       "studentNumber": "S999",
-      "department": "Informatika",
+      "faculty": "Informatika",
       "studyProgram": "Teknik Informatika",
       "academicYear": 2024
     }

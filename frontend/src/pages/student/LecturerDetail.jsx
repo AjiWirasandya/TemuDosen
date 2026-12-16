@@ -147,7 +147,7 @@ export default function LecturerDetail() {
           <h1>{lecturer.name}</h1>
           <p className="lecturer-meta">
             {lecturer.academicTitle && <span>{lecturer.academicTitle}</span>}
-            <span>{lecturer.department}</span>
+            <span>{lecturer.faculty}</span>
             <span>{lecturer.studyProgram}</span>
           </p>
           {lecturer.bio && <p className="lecturer-bio">{lecturer.bio}</p>}

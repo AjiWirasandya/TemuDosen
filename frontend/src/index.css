@@ -324,8 +324,8 @@ button.icon-button:hover:not(:disabled) {
 .shell-main {
   min-width: 0;
   width: 100%;
-  max-width: 1040px;
-  padding: 2.5rem 3rem 4rem;
+  max-width: 1680px;
+  padding: 2.5rem clamp(1.5rem, 3.5vw, 3.5rem) 4rem;
 }
 
 .page-head {
@@ -758,14 +758,16 @@ section > .card {
   list-style: none;
   padding: 0;
   margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 0.9rem;
+}
+
+.lecturer-list > li {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
-}
-
-.lecturer-list > li + li {
-  border-top: 1px solid var(--line);
 }
 
 .lecturer-row {
@@ -1103,29 +1105,59 @@ input[type='radio'] {
 
 /* ================= Kelola slot ================= */
 
-section > form:has(#startTime) > fieldset {
+/* Daftar slot di kiri (lebar, untuk garis waktu), form tambah slot di panel kanan. */
+.slots-layout {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 190px));
-  column-gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.slots-main > h2:first-child {
+  margin-top: 0;
+}
+
+.slots-side {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.slots-form > fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   padding: 1.1rem 1.25rem 1.3rem;
+  box-shadow: var(--lift);
 }
 
-section > form:has(#startTime) > fieldset > legend {
+.slots-form > fieldset > legend {
   float: left;
   width: 100%;
   grid-column: 1 / -1;
   font-size: 1rem;
 }
 
-section > form:has(#startTime) > fieldset > label {
-  grid-row: 2;
+/* Tanggal selebar panel; jam mulai dan selesai berdampingan */
+.slots-form > fieldset > label[for='date'],
+.slots-form > fieldset > input#date {
+  grid-column: 1 / -1;
 }
 
-section > form:has(#startTime) > fieldset > input {
-  grid-row: 3;
+.slots-form > fieldset > input {
+  width: 100%;
+  max-width: none;
+}
+
+.slots-form > fieldset > label[for='startTime'] { grid-area: 4 / 1; }
+.slots-form > fieldset > label[for='endTime'] { grid-area: 4 / 2; }
+.slots-form > fieldset > input#startTime { grid-area: 5 / 1; }
+.slots-form > fieldset > input#endTime { grid-area: 5 / 2; }
+
+.slots-form > button[type='submit'] {
+  width: 100%;
 }
 
 .slot-list {
@@ -1197,6 +1229,10 @@ section > form:has(#startTime) > fieldset > input {
   list-style: none;
   padding: 0;
   margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 0.9rem;
+  align-items: start;
 }
 
 .res-card {
@@ -1205,7 +1241,6 @@ section > form:has(#startTime) > fieldset > input {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
-  margin-bottom: 0.7rem;
   overflow: hidden;
 }
 
@@ -1387,14 +1422,14 @@ section > form:has(#startTime) > fieldset > input {
   list-style: none;
   padding: 0;
   margin: 0;
-  max-width: 720px;
+  display: grid;
+  gap: 0.55rem;
 }
 
 .notification-list > li.card {
   display: flex;
   align-items: flex-start;
   gap: 0.85rem;
-  margin-bottom: 0.55rem;
   color: var(--muted);
   padding: 0.9rem 1.1rem;
 }
@@ -1646,8 +1681,16 @@ section > form:has(#startTime) > fieldset > input {
 /* ================= Layar sedang dan kecil ================= */
 
 @media (max-width: 1100px) {
-  .booking {
+  .booking,
+  .slots-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Form tambah slot pindah ke atas daftar */
+  .slots-side {
+    position: static;
+    order: -1;
+    max-width: 560px;
   }
 
   .booking-side {
@@ -1754,14 +1797,6 @@ section > form:has(#startTime) > fieldset > input {
     margin-left: calc(46px + 1rem);
   }
 
-  section > form:has(#startTime) > fieldset {
-    grid-template-columns: 1fr;
-  }
-
-  section > form:has(#startTime) > fieldset > label,
-  section > form:has(#startTime) > fieldset > input {
-    grid-row: auto;
-  }
 
   .res-card {
     grid-template-columns: 60px 1fr;

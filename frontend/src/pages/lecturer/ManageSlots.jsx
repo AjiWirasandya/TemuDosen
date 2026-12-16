@@ -85,66 +85,72 @@ export default function ManageSlots() {
         <p>Buka rentang waktu konsultasi. Mahasiswa memilih jam dan durasi di dalamnya.</p>
       </header>
 
-      <form onSubmit={handleCreate}>
-        <fieldset disabled={submitting}>
-          <legend>Tambah slot</legend>
+      <div className="slots-layout">
+        <div className="slots-main">
+          <h2>Slot saya</h2>
+          {actionError && <p role="alert" className="form-error">{actionError}</p>}
+          {loading && <p>Memuat...</p>}
+          {error && <p role="alert" className="form-error">{error}</p>}
+          {!loading && !error && slots.length === 0 && <p>Belum ada slot.</p>}
 
-          <label htmlFor="date">Tanggal</label>
-          <input id="date" type="date" min={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} required />
+          {!loading && (
+            <ul className="slot-list">
+              {slots.map((s) => {
+                const state = slotState(s);
+                return (
+                  <li key={s.id} className="card">
+                    <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
+                    <strong className={`badge ${SLOT_STATE[state].badge}`}>{SLOT_STATE[state].label}</strong>{' '}
+                    {(state === 'open' || state === 'full') && s.booked.length === 0 && (
+                      <button type="button" className="btn-danger" disabled={busyId === s.id} onClick={() => handleClose(s)}>
+                        {busyId === s.id ? 'Menutup...' : 'Tutup'}
+                      </button>
+                    )}
+                    {state !== 'closed' && state !== 'past' && <SlotTimeline slot={s} />}
+                    {s.booked.length > 0 && (
+                      <small className="slot-booked">
+                        Terisi: {s.booked.map((b) => `${b.startTime}–${b.endTime}`).join(', ')}
+                      </small>
+                    )}
+                    {state === 'open' && (
+                      <small className="slot-free">
+                        Kosong: {s.free.map((f) => `${f.startTime}–${f.endTime}`).join(', ')}
+                      </small>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
 
-          <label htmlFor="startTime">Jam mulai</label>
-          <input id="startTime" type="time" step="300" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+        <aside className="slots-side">
+          <form className="slots-form" onSubmit={handleCreate}>
+            <fieldset disabled={submitting}>
+              <legend>Tambah slot</legend>
 
-          <label htmlFor="endTime">Jam selesai</label>
-          <input id="endTime" type="time" step="300" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
-        </fieldset>
+              <label htmlFor="date">Tanggal</label>
+              <input id="date" type="date" min={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} required />
 
-        <p className="form-hint">
-          Contoh 09:00–14:00. Beberapa mahasiswa bisa konsultasi di satu slot selama waktunya tidak bertabrakan.
-          Menit harus kelipatan 5.
-        </p>
+              <label htmlFor="startTime">Jam mulai</label>
+              <input id="startTime" type="time" step="300" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
 
-        {formError && <p role="alert" className="form-error">{formError}</p>}
-        {success && <p role="status" className="form-success">{success}</p>}
+              <label htmlFor="endTime">Jam selesai</label>
+              <input id="endTime" type="time" step="300" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
+            </fieldset>
 
-        <button type="submit" disabled={submitting}>{submitting ? 'Menyimpan...' : 'Tambah slot'}</button>
-      </form>
+            <p className="form-hint">
+              Contoh 09:00–14:00. Beberapa mahasiswa bisa konsultasi di satu slot selama waktunya tidak bertabrakan.
+              Menit harus kelipatan 5.
+            </p>
 
-      <h2>Slot saya</h2>
-      {actionError && <p role="alert" className="form-error">{actionError}</p>}
-      {loading && <p>Memuat...</p>}
-      {error && <p role="alert" className="form-error">{error}</p>}
-      {!loading && !error && slots.length === 0 && <p>Belum ada slot.</p>}
+            {formError && <p role="alert" className="form-error">{formError}</p>}
+            {success && <p role="status" className="form-success">{success}</p>}
 
-      {!loading && (
-        <ul className="slot-list">
-          {slots.map((s) => {
-            const state = slotState(s);
-            return (
-              <li key={s.id} className="card">
-                <span>{formatDate(s.date)}, {s.startTime}–{s.endTime}</span>{' '}
-                <strong className={`badge ${SLOT_STATE[state].badge}`}>{SLOT_STATE[state].label}</strong>{' '}
-                {(state === 'open' || state === 'full') && s.booked.length === 0 && (
-                  <button type="button" className="btn-danger" disabled={busyId === s.id} onClick={() => handleClose(s)}>
-                    {busyId === s.id ? 'Menutup...' : 'Tutup'}
-                  </button>
-                )}
-                {state !== 'closed' && state !== 'past' && <SlotTimeline slot={s} />}
-                {s.booked.length > 0 && (
-                  <small className="slot-booked">
-                    Terisi: {s.booked.map((b) => `${b.startTime}–${b.endTime}`).join(', ')}
-                  </small>
-                )}
-                {state === 'open' && (
-                  <small className="slot-free">
-                    Kosong: {s.free.map((f) => `${f.startTime}–${f.endTime}`).join(', ')}
-                  </small>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+            <button type="submit" disabled={submitting}>{submitting ? 'Menyimpan...' : 'Tambah slot'}</button>
+          </form>
+        </aside>
+      </div>
     </section>
   );
 }

@@ -9,7 +9,8 @@ Node.js + Express + PostgreSQL (library `pg`, tanpa ORM).
 3. Salin `.env.example` menjadi `.env`, lalu isi password PostgreSQL, `JWT_SECRET`, dan `LECTURER_REGISTRATION_CODE`
    (kode yang harus dimasukkan dosen saat mendaftar; kosongkan untuk menutup pendaftaran dosen).
 4. Jalankan migrasi berurutan di Query Tool pgAdmin (buka file dengan ikon folder, lalu F5):
-   `sql/001_active_reservation_index.sql`, lalu `sql/002_flexible_duration.sql`.
+   `sql/001_active_reservation_index.sql`, lalu `sql/002_flexible_duration.sql`,
+   lalu `sql/003_department_to_faculty.sql`.
 5. Jika password di tabel `"User"` masih plaintext: `npm run hash-passwords`
    (login tetap memakai password lama).
 6. `npm run dev` → `API berjalan di http://localhost:5000`

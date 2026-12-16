@@ -8,17 +8,17 @@ const router = express.Router();
 router.use(authenticate);
 
 const LECTURER_COLUMNS = `
-  l.id, l."userId", u.name, u.email, l."lecturerNumber", l.department,
+  l.id, l."userId", u.name, u.email, l."lecturerNumber", l.faculty,
   l."studyProgram", l."academicTitle", l.bio`;
 
-// GET /api/lecturers?search=nama
+// GET /api/lecturers?search=kata -> dicocokkan ke nama, fakultas, atau program studi
 router.get('/', async (req, res) => {
   const search = req.query.search ? `%${req.query.search}%` : null;
   const { rows } = await pool.query(
     `SELECT ${LECTURER_COLUMNS}
        FROM "Lecturer" l JOIN "User" u ON u.id = l."userId"
       WHERE u.status = 'active'
-        AND ($1::text IS NULL OR u.name ILIKE $1 OR l.department ILIKE $1)
+        AND ($1::text IS NULL OR u.name ILIKE $1 OR l.faculty ILIKE $1 OR l."studyProgram" ILIKE $1)
       ORDER BY u.name`,
     [search]
   );

@@ -45,7 +45,7 @@ export default function LecturerList() {
         <p>Pilih dosen untuk melihat jadwal konsultasi yang masih kosong.</p>
       </header>
 
-      <label htmlFor="search" className="sr-only">Cari nama atau departemen</label>
+      <label htmlFor="search" className="sr-only">Cari nama dosen, fakultas, atau program studi</label>
       <div className="search-field">
         <Icon name="search" />
         <input
@@ -53,7 +53,7 @@ export default function LecturerList() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama dosen atau jurusan"
+          placeholder="Cari nama dosen, fakultas, atau program studi"
         />
       </div>
 
@@ -70,7 +70,7 @@ export default function LecturerList() {
                 <strong>{l.name}</strong>
                 <span className="lecturer-row-meta">
                   {l.academicTitle && <span>{l.academicTitle}</span>}
-                  <span>{l.department}</span>
+                  <span>{l.faculty}</span>
                   <span>{l.studyProgram}</span>
                 </span>
                 {l.bio && <span className="lecturer-row-bio">{l.bio}</span>}

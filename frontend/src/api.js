@@ -99,8 +99,8 @@ export function login(email, password) {
 }
 
 // POST /auth/register -> { token, user: { id, email, name, role } } (sama dengan login)
-// Mahasiswa: { role: "student", name, email, password, studentNumber, department, studyProgram, academicYear }
-// Dosen:     { role: "lecturer", name, email, password, lecturerNumber, department, studyProgram,
+// Mahasiswa: { role: "student", name, email, password, studentNumber, faculty, studyProgram, academicYear }
+// Dosen:     { role: "lecturer", name, email, password, lecturerNumber, faculty, studyProgram,
 //              academicTitle, bio?, registrationCode }
 export function register(payload) {
   return api('/auth/register', { method: 'POST', body: payload, public: true });
@@ -113,7 +113,8 @@ export function getMe() {
 
 // ---------- Dosen dan slot (Panduan bagian 5) ----------
 
-// GET /lecturers?search= -> [ { id, userId, name, email, lecturerNumber, department, studyProgram, academicTitle, bio } ]
+// GET /lecturers?search= -> [ { id, userId, name, email, lecturerNumber, faculty, studyProgram, academicTitle, bio } ]
+// search dicocokkan ke nama, fakultas, atau program studi.
 export function getLecturers(search = '') {
   return api(search ? `/lecturers?search=${encodeURIComponent(search)}` : '/lecturers');
 }

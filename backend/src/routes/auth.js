@@ -25,8 +25,8 @@ function isValidLecturerCode(code) {
 }
 
 // POST /api/auth/register
-// Mahasiswa: { role: "student", name, email, password, studentNumber, department, studyProgram, academicYear }
-// Dosen:     { role: "lecturer", name, email, password, lecturerNumber, department, studyProgram,
+// Mahasiswa: { role: "student", name, email, password, studentNumber, faculty, studyProgram, academicYear }
+// Dosen:     { role: "lecturer", name, email, password, lecturerNumber, faculty, studyProgram,
 //              academicTitle, bio?, registrationCode }
 // Tanpa "role" dianggap mahasiswa.
 router.post('/register', async (req, res) => {
@@ -34,7 +34,7 @@ router.post('/register', async (req, res) => {
   const role = body.role || 'student';
   if (!['student', 'lecturer'].includes(role)) throw new HttpError(400, 'role harus "student" atau "lecturer"');
 
-  const common = ['name', 'email', 'password', 'department', 'studyProgram'];
+  const common = ['name', 'email', 'password', 'faculty', 'studyProgram'];
   requireFields(
     body,
     role === 'student'
@@ -69,18 +69,18 @@ router.post('/register', async (req, res) => {
     );
     if (role === 'student') {
       await client.query(
-        `INSERT INTO "Student" ("userId", "studentNumber", department, "studyProgram", "academicYear")
+        `INSERT INTO "Student" ("userId", "studentNumber", faculty, "studyProgram", "academicYear")
          VALUES ($1, $2, $3, $4, $5)`,
-        [rows[0].id, text(body.studentNumber), text(body.department), text(body.studyProgram), academicYear]
+        [rows[0].id, text(body.studentNumber), text(body.faculty), text(body.studyProgram), academicYear]
       );
     } else {
       await client.query(
-        `INSERT INTO "Lecturer" ("userId", "lecturerNumber", department, "studyProgram", "academicTitle", bio)
+        `INSERT INTO "Lecturer" ("userId", "lecturerNumber", faculty, "studyProgram", "academicTitle", bio)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           rows[0].id,
           text(body.lecturerNumber),
-          text(body.department),
+          text(body.faculty),
           text(body.studyProgram),
           text(body.academicTitle),
           text(body.bio) || null,

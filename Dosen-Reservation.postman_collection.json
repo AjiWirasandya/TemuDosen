@@ -174,7 +174,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Mahasiswa Baru\",\n  \"email\": \"baru@kampus.ac.id\",\n  \"password\": \"rahasia123\",\n  \"studentNumber\": \"S999\",\n  \"department\": \"Informatika\",\n  \"studyProgram\": \"Teknik Informatika\",\n  \"academicYear\": 2024\n}",
+              "raw": "{\n  \"name\": \"Mahasiswa Baru\",\n  \"email\": \"baru@kampus.ac.id\",\n  \"password\": \"rahasia123\",\n  \"studentNumber\": \"S999\",\n  \"faculty\": \"Informatika\",\n  \"studyProgram\": \"Teknik Informatika\",\n  \"academicYear\": 2024\n}",
               "options": {
                 "raw": {
                   "language": "json"

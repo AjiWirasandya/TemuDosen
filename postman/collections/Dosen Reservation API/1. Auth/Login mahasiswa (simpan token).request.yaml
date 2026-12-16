@@ -7,8 +7,8 @@ body:
   type: json
   content: |-
     {
-      "email": "mhs2@kampus.ac.id",
-      "password": "mhs123"
+      "email": "EMAIL_MAHASISWA",
+      "password": "PASSWORD"
     }
 auth:
   type: noauth

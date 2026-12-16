@@ -11,7 +11,7 @@ const EMPTY = {
   email: '',
   password: '',
   confirmPassword: '',
-  department: '',
+  faculty: '',
   studyProgram: '',
   // mahasiswa
   studentNumber: '',
@@ -64,7 +64,7 @@ export default function Register() {
       name: form.name.trim(),
       email: form.email.trim(),
       password: form.password,
-      department: form.department.trim(),
+      faculty: form.faculty.trim(),
       studyProgram: form.studyProgram.trim(),
     };
     const payload = isStudent
@@ -158,8 +158,8 @@ export default function Register() {
 
         <div className="field-row">
           <div>
-            <label htmlFor="department">Jurusan</label>
-            <input {...field('department')} placeholder="Informatika" required />
+            <label htmlFor="faculty">Fakultas</label>
+            <input {...field('faculty')} placeholder="Fakultas Ilmu Komputer" required />
           </div>
           <div>
             <label htmlFor="studyProgram">Program studi</label>

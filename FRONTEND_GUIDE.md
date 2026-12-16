@@ -95,7 +95,7 @@ Mahasiswa (pendaftaran terbuka):
   "email": "baru@kampus.ac.id",
   "password": "minimal6",
   "studentNumber": "220003",
-  "department": "Informatika",
+  "faculty": "Fakultas Ilmu Komputer",
   "studyProgram": "Teknik Informatika",
   "academicYear": 2024
 }
@@ -109,7 +109,7 @@ Dosen (butuh kode pendaftaran dari `LECTURER_REGISTRATION_CODE` di `.env` backen
   "email": "sari@kampus.ac.id",
   "password": "minimal6",
   "lecturerNumber": "0022",
-  "department": "Informatika",
+  "faculty": "Fakultas Ilmu Komputer",
   "studyProgram": "Sistem Informasi",
   "academicTitle": "M.T.",
   "bio": "opsional",
@@ -155,14 +155,14 @@ Setiap slot dikirim lengkap dengan:
 
 ### GET `/lecturers?search=` (login)
 
-`search` opsional, mencari di nama dan departemen.
+`search` opsional, mencari di nama, fakultas (`faculty`), dan program studi (`studyProgram`).
 
 ```json
 {
   "data": [
     {
       "id": 1, "userId": 1, "name": "Dr. Andi Pratama", "email": "dosen1@kampus.ac.id",
-      "lecturerNumber": "D001", "department": "Informatika",
+      "lecturerNumber": "D001", "faculty": "Fakultas Ilmu Komputer",
       "studyProgram": "Teknik Informatika", "academicTitle": "Dr., M.Kom.",
       "bio": "Rekayasa perangkat lunak"
     }
